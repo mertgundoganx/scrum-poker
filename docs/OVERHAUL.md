@@ -1,0 +1,107 @@
+# Overhaul 2026
+
+Working notes for the `overhaul/2026` branch: what was measured, what was found, what changed and what is left.
+Kept current so the work can be picked up from here.
+
+- [Status](#status)
+- [Baseline](#baseline)
+- [Findings](#findings)
+- [Log](#log)
+
+## Status
+
+| Stage | State |
+|---|---|
+| 0. Read and measure | done |
+| 1. Dependencies | next |
+| 2. Architecture and unit tests | |
+| 3. Design and experience | |
+| 4. Performance | |
+| 5. Security | |
+| 6. SEO and content | |
+| 7. Growth | |
+| 8. Cloudflare | |
+
+## Baseline
+
+Measured on 2026-12-24 at commit `fe12647`, on a production build (`pnpm build`, `pnpm start -p 3100`) with a local
+Redis, on a developer laptop (Node 26.15.1; CI and the image run Node 24).
+
+### Checks
+
+| Check | Result |
+|---|---|
+| `pnpm typecheck`, `pnpm lint` | clean |
+| `pnpm check:compiler` | 103 components and hooks in 67 files, none skipped |
+| `pnpm build` | passes (see finding 2: the first run of a session stops on Next's own advisory notice) |
+| `pnpm test:e2e` | 143 passed, 1 failed (finding 1) |
+| `pnpm audit` | 14 advisories: 1 critical, 2 high, 11 moderate (finding 2) |
+| Unit tests | none |
+
+### Lighthouse (mobile profile, headless Chrome)
+
+| Page | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT |
+|---|---|---|---|---|---|---|---|
+| `/` | 100 | 100 | 100 | 100 | 0.9 s | 0 | 10 ms |
+| `/tr` | 100 | 100 | 100 | 100 | 1.0 s | 0 | 10 ms |
+| `/ar` | 100 | 100 | 100 | 100 | 1.0 s | 0.002 | 20 ms |
+| `/guide` | 100 | 100 | 100 | 100 | 1.0 s | 0 | 10 ms |
+| `/blog/what-is-planning-poker` | 100 | 100 | 100 | 100 | 1.0 s | 0 | 10 ms |
+| `/room/<code>` (the join form) | 95 | 98 | 100 | 63 (noindex, not counted) | 2.9 s | 0 | 20 ms |
+
+The home page scored 82 once (730 ms of blocking time) and 100 on two repeats: noise from the machine, not the page.
+
+### Page weight (`node scripts/measure-pages.mjs --room`)
+
+Bytes. `css` and `inline script` are parts of the raw HTML; `inline script` is the RSC payload and the dictionary.
+
+| Page | HTML | HTML gzip | of it CSS | of it inline script | JS gzip | JS files |
+|---|---|---|---|---|---|---|
+| `/` | 340,299 | 62,644 | 108,217 | 141,625 | 215,070 | 12 |
+| `/tr` | 339,597 | 63,497 | 108,217 | 140,899 | 215,073 | 12 |
+| `/ar` | 337,459 | 65,170 | 108,217 | 139,564 | 215,073 | 12 |
+| `/guide` | 296,632 | 56,032 | 103,639 | 149,999 | 193,336 | 10 |
+| `/blog/what-is-planning-poker` | 338,871 | 65,091 | 103,639 | 172,998 | 194,424 | 11 |
+| `/demo` | 294,959 | 55,197 | 108,217 | 148,040 | 193,336 | 10 |
+| `/pricing` | 272,766 | 50,706 | 103,639 | 135,716 | 193,336 | 10 |
+| `/room/<code>` | 255,544 | 51,745 | 108,217 | 141,371 | 254,250 | 14 |
+
+### Load (`node scripts/loadtest.mjs --rooms 100 --people 10 --seconds 60`, local only)
+
+Server started with the production heap limit (`--max-old-space-size=448`).
+
+| Requests | p50 | p95 | p99 | Max | Errors | Memory idle | Memory peak |
+|---|---|---|---|---|---|---|---|
+| 14,441 (230/s) | 1.7 ms | 5.8 ms | 15.5 ms | 86 ms | none | 200 MB | 347 MB |
+
+A first run without the heap limit gave p99 8.1 ms: the p99 moves between runs by a factor of two on this machine.
+
+### In a browser
+
+Two people (a 1366×768 desktop host, a 390×844 phone guest) created a room, joined, voted, revealed, started a new
+round and reached consensus. Everything worked and the console stayed clean.
+
+## Findings
+
+Ordered by effect for the effort. The numbered claims of the brief are marked *confirmed* or *corrected*.
+
+| # | Finding | Effect | Effort | Stage |
+|---|---|---|---|---|
+| 1 | **A chunked body over the limit was answered 400, not 413, depending on how its chunks arrived.** Next buffered such a body up to 128 KB and dropped the chunk that crossed it; the rest fell short of the limit and read as broken JSON. Always refused, but with the wrong answer; the existing test passed only where chunks happened to line up (Node 24) and failed on Node 26. Fixed: the buffer is twice the limit. | correctness | small | done |
+| 2 | **Next 16.4.3 has seven moderate advisories fixed in 16.4.5**; `cross-spawn` (critical, Windows only), `semver` and `minimatch` come in through dev tooling. `next build` stops once per session to say so. | security | small | 1 |
+| 3 | **Home: the main button is under the fold** (*confirmed*): "Create Room" sits at y=875 on 1470×801 and 1366×768, and at 826–874 on 390×844. Name, 16 avatars, room name and 5 decks come first. | conversion | medium | 3 |
+| 4 | **The "Live Demo" is a picture** (*confirmed*): `/demo` shows a revealed round; nothing can be clicked. | conversion | medium | 3 |
+| 5 | **No unit tests** (*confirmed*): the pure logic (text cleaning, decks, statistics, import/export, rate limits, tokens, `cleanRestoredRoom`) is reached only through a running server. | safety of change | medium | 2 |
+| 6 | **`RoomClient.tsx` is 3,543 lines** (*confirmed*; `lib/store.ts` 1,573, `app/HomeView.tsx` 793). | maintainability | large | 2 |
+| 7 | **Page weight** (*corrected*): the home page is 340 KB of HTML, 63 KB gzipped. 108 KB is the inlined stylesheet and 142 KB inline script (RSC payload and dictionary); the visible markup is the smaller part. | speed | medium | 4 |
+| 8 | **The room's join form**: LCP 2.9 s and accessibility 98 on mobile, the only page under target. | speed, a11y | small | 3, 4 |
+| 9 | **Sitemap** (*confirmed*): `/`, `/pricing`, `/demo`, `/privacy` and `/terms` share one hand-written date. | SEO | small | 6 |
+| 10 | **Menu** (*confirmed*): the pricing page is called "Free" in the header. | clarity | small | 3 |
+| 11 | **Manifest** (*confirmed*): English only. | polish | small | 6 |
+| 12 | **Dependencies** (*confirmed*): `next` and `eslint-config-next` 16.4.3 → 16.5.3, `ioredis` 6.0.0 → 6.2.0, Playwright, ESLint, Tailwind and types behind by patch or minor versions; TypeScript 7 and `@types/node` 26 are the held majors. Node 26 is the current LTS; the image runs 24. | hygiene | small | 1 |
+
+## Log
+
+- **Stage 0.** Baseline above. Added `scripts/measure-pages.mjs` (page weight of a running build). Fixed finding 1
+  (`proxyClientMaxBodySize` in `next.config.ts`), with a test that sends a chunked body in chunks that don't line up
+  with the limit.
