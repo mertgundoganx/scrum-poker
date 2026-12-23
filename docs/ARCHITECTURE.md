@@ -167,8 +167,9 @@ holds its **owner key** (`lib/keptRooms.ts` on the server, `lib/ownedRooms.ts` i
 The server checks everything itself; the page's own checks are a convenience. `lib/roomRequest.ts` has the helpers
 (`jsonBody`, `textField`, `optional`, `isIndex`), and `lib/limits.ts` the numbers.
 
-- **The body** is read up to 128 KB, also without a Content-Length (Next hands a route only that much of such a
-  body and cuts it off silently, so a body that fills it counts as too large: 413). It must be a JSON object in
+- **The body** is read up to 128 KB, also without a Content-Length (Next hands a route only the first 256 KB of
+  such a body, less the chunk that crossed that size, and cuts it off silently; what is left is still past 128 KB,
+  so it counts as too large: 413). It must be a JSON object in
   UTF-8; anything else (bad JSON, an array, a string, `null`, nothing) is a 400. Fields the route doesn't know are
   ignored.
 - **Fields** are type-checked: a required one that is missing or of the wrong type, and an optional one present

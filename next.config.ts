@@ -43,8 +43,12 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   experimental: {
     // proxy.ts buffers request bodies; it refuses larger ones by Content-Length,
-    // and this caps what a body without one can make it hold.
-    proxyClientMaxBodySize: '128kb',
+    // and this caps what a body without one can make it hold. Twice
+    // MAX_BODY_BYTES (lib/limits.ts), not the limit itself: Next drops the whole
+    // chunk that crosses this size (a socket read, up to 64 KB), so what is left
+    // of a longer body is still over the 128 KB at which jsonBody answers 413.
+    // At 128kb the rest could fall short of the limit and read as broken JSON.
+    proxyClientMaxBodySize: '256kb',
     // Most visitors arrive once, from search: styles in the HTML render the first
     // page a round trip sooner (about 18 KB gzipped of Tailwind on every page).
     inlineCss: true,
