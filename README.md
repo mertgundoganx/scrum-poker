@@ -36,8 +36,8 @@ change to the room over Server-Sent Events, and copies it to Redis.
 
 ## Quick start
 
-You need [Node.js](https://nodejs.org) 24 or later and [pnpm](https://pnpm.io) (pinned in `package.json`;
-`corepack enable` installs that version).
+You need [Node.js](https://nodejs.org) 26 or later and [pnpm](https://pnpm.io) (pinned in `package.json`;
+`corepack enable` installs that version; where Node comes without Corepack, `npm install -g corepack` first).
 
 ```bash
 git clone https://github.com/mertgundoganx/scrum-poker.git
@@ -56,7 +56,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 ```
 
 Redis is optional. Without it everything works, but rooms and kept rooms live in memory and end when the server
-stops. With it, rooms survive a restart: start one with `docker run -d -p 6379:6379 redis:8-alpine` and uncomment
+stops. With it, rooms survive a restart: start one with `docker run -d -p 6379:6379 redis:8.12.2-alpine` and uncomment
 `REDIS_URL` in `.env`. All settings are described in [`.env.example`](.env.example).
 
 ## Tests

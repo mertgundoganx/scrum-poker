@@ -24,8 +24,8 @@ the [GNU AGPL v3.0](LICENSE), and that you follow the [Code of Conduct](CODE_OF_
 
 ## Setting up
 
-Follow the [Quick start](README.md#quick-start) in the README: Node.js 24 or later, pnpm (via
-`corepack enable`), a `ROOM_TOKEN_SECRET` in `.env`, and Redis if you want rooms to survive a restart.
+Follow the [Quick start](README.md#quick-start) in the README: Node.js 26 or later, pnpm (via
+`corepack enable`, see the README), a `ROOM_TOKEN_SECRET` in `.env`, and Redis if you want rooms to survive a restart.
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the pieces fit together; read it before changing
 `lib/store.ts` or the room API.
 
@@ -53,7 +53,7 @@ The Playwright tests run against a **running production build** on `http://local
 to test another server. Give it a Redis of its own, so test rooms don't mix with your development ones:
 
 ```bash
-docker run -d --name sp-redis-test -p 6380:6379 redis:8-alpine
+docker run -d --name sp-redis-test -p 6380:6379 redis:8.12.2-alpine
 pnpm build
 REDIS_URL=redis://localhost:6380 ROOM_TOKEN_SECRET=e2e-room-secret-0123456789abcdef0123 \
   pnpm start -p 3100 &

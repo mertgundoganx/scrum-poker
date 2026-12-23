@@ -1,13 +1,16 @@
 # syntax=docker/dockerfile:1
 # An exact release and digest: builds repeat, and Dependabot bumps both.
-FROM node:24.22.2-alpine3.24@sha256:8a32c8cf649a49915a66e81e7a609223c708d0adabf288ee3f4077d765542f85 AS base
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 
-# pnpm's version comes from "packageManager" in package.json.
-RUN corepack enable
+# pnpm at the version "packageManager" in package.json names. Node's images
+# stopped shipping Corepack with Node 25, so npm installs it (checked against
+# the registry's integrity hash; pnpm has no install script to run).
+WORKDIR /app
+COPY package.json ./
+RUN npm install --global --ignore-scripts "$(node -p "require('./package.json').packageManager")"
 
 # --- Dependencies ---
 FROM base AS deps
-WORKDIR /app
 # pnpm-workspace.yaml holds the install settings (allowBuilds); without it the
 # install refuses the dependencies' unreviewed build scripts.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -17,7 +20,6 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
 
 # --- Build ---
 FROM base AS builder
-WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -25,14 +27,13 @@ RUN pnpm build
 
 # --- Runner ---
 # No package manager at runtime: the server needs node alone.
-FROM node:24.22.2-alpine3.24@sha256:8a32c8cf649a49915a66e81e7a609223c708d0adabf288ee3f4077d765542f85 AS runner
+FROM node:26.15.1-alpine3.25@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
-      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-* \
-      /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx \
+      /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg \
  && addgroup --system --gid 1001 nodejs && adduser --system --uid 1001 nextjs
 
 # The code belongs to root: the server, running as nextjs, can read it but

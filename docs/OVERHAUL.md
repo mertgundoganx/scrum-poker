@@ -13,8 +13,8 @@ Kept current so the work can be picked up from here.
 | Stage | State |
 |---|---|
 | 0. Read and measure | done |
-| 1. Dependencies | next |
-| 2. Architecture and unit tests | |
+| 1. Dependencies | done |
+| 2. Architecture and unit tests | in progress |
 | 3. Design and experience | |
 | 4. Performance | |
 | 5. Security | |
@@ -105,3 +105,37 @@ Ordered by effect for the effort. The numbered claims of the brief are marked *c
 - **Stage 0.** Baseline above. Added `scripts/measure-pages.mjs` (page weight of a running build). Fixed finding 1
   (`proxyClientMaxBodySize` in `next.config.ts`), with a test that sends a chunked body in chunks that don't line up
   with the limit.
+- **Stage 1.** Everything on the latest stable release that fits together:
+
+  | What | From | To |
+  |---|---|---|
+  | `next`, `eslint-config-next` | 16.4.3 | 16.5.3 |
+  | `ioredis` | 6.0.0 | 6.2.0 |
+  | `@playwright/test` | 1.64.1 | 1.66.1 |
+  | `eslint` | 10.13.0 | 10.17.0 |
+  | `tailwindcss`, `@tailwindcss/postcss` | 4.3.3 | 4.3.5 |
+  | `@axe-core/playwright` | 4.14.0 | 4.14.1 |
+  | `@types/react` | 19.3.0 | 19.3.4 |
+  | `@types/node` | 24.19.2 | 26.6.12 |
+  | pnpm | 12.16.1 | 12.30.1 |
+  | Node (image, CI, `engines`) | 24.22.2 | 26.15.1, the current LTS |
+  | Redis (production, CI) | 8.10.3, `8-alpine` in CI | 8.12.2, pinned by digest in CI |
+  | `pnpm/action-setup`, `actions/setup-node` | 6.1.0, 7.1.0 | 6.1.1, 7.2.0 |
+
+  Transitive packages were refreshed inside their ranges, which took in the patched `cross-spawn`, `semver` and
+  `minimatch`: `pnpm audit` reports nothing.
+
+  Held back, with the reason:
+  - **TypeScript 7** (7.1.2 is out): `typescript-eslint` 8.77, which `eslint-config-next` brings, accepts
+    `typescript <6.1.0`. 6.0.3 is the newest it lints.
+  - `react`, `react-dom`, `pino`, `qrcode`, `server-only`, `babel-plugin-react-compiler`, `@types/react-dom` and
+    `@types/qrcode` were already the latest.
+  - `eslint-plugin-import`, `-react` and `-jsx-a11y` (from `eslint-config-next`) still declare ESLint 9 at most as
+    their peer; they run on 10, and `pnpm install` says so. Nothing here can change that.
+
+  Node's images no longer ship Corepack from Node 25 on, so the `Dockerfile` installs pnpm with npm, at the version
+  `packageManager` names. The image was built and run as production runs it (read-only, unprivileged, Redis 8.12.2
+  beside it): health check, a room created, the container replaced, the room still there.
+
+  For the deploy: the Redis bump takes effect only with `shipwick deploy redis`; a routine `shipwick deploy
+  scrum-poker` leaves the running 8.10.3 alone.

@@ -327,7 +327,7 @@ user on port 3000:
 ```bash
 docker build -t scrum-poker .
 docker network create sp
-docker run -d --name sp-redis --network sp -v sp-redis:/data redis:8-alpine \
+docker run -d --name sp-redis --network sp -v sp-redis:/data redis:8.12.2-alpine \
   redis-server --appendonly yes --maxmemory 192mb --maxmemory-policy volatile-ttl
 docker run -d --name scrum-poker --network sp -p 3000:3000 --env-file .env \
   -e REDIS_URL=redis://sp-redis:6379 scrum-poker

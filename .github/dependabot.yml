@@ -11,7 +11,7 @@ updates:
         update-types: [minor, patch]
     ignore:
       # Majors are upgraded by hand: typescript-eslint doesn't support TypeScript 7 yet,
-      # and @types/node follows the Node version the server runs (24).
+      # and @types/node follows the Node version the server runs (26).
       - dependency-name: typescript
         update-types: [version-update:semver-major]
       - dependency-name: '@types/node'
@@ -37,6 +37,6 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # The image follows the Node version the server runs (24), like @types/node.
+      # The image follows the Node version the server runs (26), like @types/node.
       - dependency-name: node
         update-types: [version-update:semver-major]
