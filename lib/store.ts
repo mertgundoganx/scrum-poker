@@ -1112,8 +1112,9 @@ export function clearVote(roomId: string, userId: string): Room | Refusal {
 export function lockRoom(roomId: string, userId: string): Room | Refusal {
   const room = runnerOf(roomId, userId);
   if (typeof room === 'string') return room;
-  if (room.locked) return room;
+  // Revealed first: a room stays marked locked after the reveal that followed a countdown.
   if (room.revealed) return 'round_changed';
+  if (room.locked) return room;
   lock(room);
   return commit(roomId, room);
 }
@@ -1486,13 +1487,16 @@ export function cleanRestoredRoom(raw: unknown): Room | null {
   let creatorId = isValidUserId(raw.creatorId) ? raw.creatorId : '';
   if (people.length > 0 && !has(participants, creatorId)) creatorId = (people.find(p => !p.spectator) ?? people[0]).id;
 
-  // Only the cards of the deck, of people in the room.
+  const settings = isRecord(raw.settings) ? raw.settings : {};
+
+  // Only the cards of the deck, of people in the room. After an anonymous reveal the
+  // cards of those who left stay on the table too (see staysOnTable), so they are kept.
+  const onTable = raw.revealed === true && settings.anonymous === true;
   const votes: Record<string, string> = {};
   for (const [uid, card] of Object.entries(isRecord(raw.votes) ? raw.votes : {})) {
-    if (has(participants, uid) && typeof card === 'string' && cards.includes(card)) votes[uid] = card;
+    const known = has(participants, uid) || (onTable && isValidUserId(uid));
+    if (known && typeof card === 'string' && cards.includes(card)) votes[uid] = card;
   }
-
-  const settings = isRecord(raw.settings) ? raw.settings : {};
   const flag = (key: Exclude<keyof RoomSettings, 'issueUrl'>): boolean => {
     const value = settings[key];
     return typeof value === 'boolean' ? value : DEFAULT_SETTINGS[key];

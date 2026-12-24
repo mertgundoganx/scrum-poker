@@ -47,8 +47,9 @@ export function eventStream(onClose: () => void, maxBacklog = MAX_BACKLOG_BYTES)
       dropped = true;
       finish();
       // error(), not close(): it lets go of the queue, which close() would keep for as long
-      // as the connection stays open. Next logs it as "failed to pipe response", once.
-      controller.error(new Error('Event stream dropped: the client stopped reading'));
+      // as the connection stays open, and the server then closes the connection. As an
+      // AbortError it is an ending Next expects, not a failure it logs with a stack.
+      controller.error(new DOMException('Event stream dropped: the client stopped reading', 'AbortError'));
     },
     close() {
       if (finish()) controller?.close();

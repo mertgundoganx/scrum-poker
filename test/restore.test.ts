@@ -178,6 +178,16 @@ describe('cleanRestoredRoom', () => {
     assert.equal(DECK_CARDS.scrum.includes('6'), false);
   });
 
+  test('after an anonymous reveal, the cards of people who left stay on the table', () => {
+    const GONE = '99999999-9999-4999-8999-999999999999';
+    const votes = { [HOST]: '5', [GONE]: '8', 'not-an-id': '5' };
+    const anonymous = { ...(stored().settings as object), anonymous: true };
+    assert.deepEqual(clean({ votes, revealed: true, settings: anonymous }).votes, { [HOST]: '5', [GONE]: '8' });
+    // Not before the reveal, and not where names are shown.
+    assert.deepEqual(clean({ votes, settings: anonymous }).votes, { [HOST]: '5' });
+    assert.deepEqual(clean({ votes, revealed: true }).votes, { [HOST]: '5' });
+  });
+
   test('flags are booleans or their default; revealed and locked only when stored as true', () => {
     const room = clean({
       revealed: 'true', locked: 1,

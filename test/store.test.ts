@@ -218,6 +218,13 @@ describe('voting and revealing', () => {
     assert.equal(lockRoom(id, host), 'round_changed');
   });
 
+  test('nor after the reveal that ended a countdown', () => {
+    const { id, host } = roomWith();
+    ok(lockRoom(id, host));
+    ok(revealVotes(id, host));
+    assert.equal(lockRoom(id, host), 'round_changed');
+  });
+
   test('revealing twice is not an error: every page ends the countdown with a reveal', () => {
     const { id, room, people: [host, guest] } = roomWith(1);
     ok(lockRoom(id, host));

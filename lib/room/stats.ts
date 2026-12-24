@@ -15,11 +15,11 @@ export const TSHIRT_ORDER: Record<string, number> = { Z: 0, T: 1, XXS: 2, XS: 3,
 const TSHIRT_LABEL: Record<number, string> = Object.entries(TSHIRT_ORDER).reduce((m, [k, v]) => { m[v] = k; return m; }, {} as Record<number, string>);
 
 function tshirtAvgLabel(avg: number): string {
-  // Find closest t-shirt size
+  // The nearest size; halfway between two it is the larger, as with numbers (see roundView).
   const sizes = Object.entries(TSHIRT_ORDER).sort((a, b) => a[1] - b[1]);
   let closest = sizes[0];
   for (const s of sizes) {
-    if (Math.abs(s[1] - avg) < Math.abs(closest[1] - avg)) closest = s;
+    if (Math.abs(s[1] - avg) <= Math.abs(closest[1] - avg)) closest = s;
   }
   return closest[0];
 }

@@ -28,7 +28,8 @@ describe('an event stream', () => {
     for (let i = 0; i < 50; i++) out.write('x'.repeat(100));
     assert.equal(closed, 1);
     // Nothing of the backlog is kept for a reader that may never come back.
-    await assert.rejects(reader.read());
+    // As an AbortError: the server closes the connection without logging a failure.
+    await assert.rejects(reader.read(), { name: 'AbortError' });
   });
 
   test('a reader that keeps up is never dropped, however much is sent', async () => {

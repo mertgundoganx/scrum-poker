@@ -113,7 +113,8 @@ describe('roundResult', () => {
     assert.equal(roundResult(round(['S', 'L', 'L'], { deckType: 'tshirt' })), 'M');
     assert.equal(roundResult(round(['L', 'L', 'XL'], { deckType: 'tshirt' })), 'L');
     // Halfway between two sizes is the smaller one.
-    assert.equal(roundResult(round(['S', 'XL'], { deckType: 'tshirt' })), 'M');
+    // Halfway between two sizes it is the larger, as halfway between two numbers.
+    assert.equal(roundResult(round(['S', 'XL'], { deckType: 'tshirt' })), 'L');
     assert.equal(roundResult(round(['Big', 'Big', 'Tiny'], { deckType: 'custom' })), 'Big');
     assert.equal(roundResult(round(['?', '?', 'Tiny'], { deckType: 'custom' })), 'Tiny');
     assert.equal(roundResult(round(['?', '☕'])), '?');
@@ -167,7 +168,7 @@ describe('roundView', () => {
   });
 
   test('the suggestion for sizes is the nearest size; for other custom decks the most played real card', () => {
-    assert.equal(roundView(room({ [A]: 'S', [B]: 'XL' }, { deckType: 'tshirt' }), A).suggested, 'M');
+    assert.equal(roundView(room({ [A]: 'S', [B]: 'XL' }, { deckType: 'tshirt' }), A).suggested, 'L');
     const custom = { deckType: 'custom' as const, customCards: ['Tiny', 'Big', 'Huge', '?'] };
     assert.equal(roundView(room({ [A]: '?', [B]: '?', [C]: 'Big', [D]: 'Huge' }, custom), A).suggested, 'Big');
     assert.equal(roundView(room({ [A]: '?', [B]: '?' }, custom), A).suggested, null);
