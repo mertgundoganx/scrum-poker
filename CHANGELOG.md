@@ -4,7 +4,7 @@ What changed for the people who use the site and for those who run their own ins
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org)
 as far as it fits an application: a major version changes what an instance needs to run.
 
-## [2.0.0] - unreleased
+## [2.0.0] - 2026-12-24
 
 An overhaul of the whole application: the room and the home page, speed, security, and new pages.
 [docs/OVERHAUL.md](docs/OVERHAUL.md) has the measurements behind it.
@@ -69,5 +69,5 @@ The first public release: real-time planning poker in the browser with the Scrum
 and custom decks; a story queue with CSV import and export; a shared timer, chat and reactions; host controls,
 anonymous voting and auto-reveal; kept rooms with owner links; seven languages; light and dark themes.
 
-[2.0.0]: https://github.com/mertgundoganx/scrum-poker/compare/v1.0.0...HEAD
+[2.0.0]: https://github.com/mertgundoganx/scrum-poker/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/mertgundoganx/scrum-poker/releases/tag/v1.0.0
