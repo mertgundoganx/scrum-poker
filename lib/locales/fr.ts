@@ -41,6 +41,7 @@ const fr: Translations = {
   statMax: 'Max',
   consensus: 'Consensus !',
   copyLink: 'Copier le lien',
+  inviteTeam: 'Invitez votre équipe',
   linkCopied: 'Copié !',
   voteDistribution: 'Répartition',
   revealVotes: 'Révéler les votes',
@@ -132,7 +133,7 @@ const fr: Translations = {
   guideLink: 'Animer une session',
   navGuide: 'Guide',
   navBlog: 'Blog',
-  navPricing: 'Gratuit',
+  navPricing: 'Tarifs',
 
   // Legal footer
   footerPrivacy: 'Confidentialité',

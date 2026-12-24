@@ -15,7 +15,7 @@ Kept current so the work can be picked up from here.
 | 0. Read and measure | done |
 | 1. Dependencies | done |
 | 2. Architecture and unit tests | done |
-| 3. Design and experience | in progress |
+| 3. Design and experience | done |
 | 4. Performance | |
 | 5. Security | |
 | 6. SEO and content | |
@@ -183,4 +183,22 @@ Ordered by effect for the effort. The numbered claims of the brief are marked *c
   second round that ends in consensus, and "Start your free room" beside "New Round". It runs on timers in the
   browser; a test checks that it sends nothing. Title, description and the text under it follow in all seven
   languages.
+- **Stage 3, the room in its harder states** (each looked at in a screenshot, desktop and phone):
+  - *Alone:* the place beside ours is an invitation, "Invite your team" with a copy-link button, until someone
+    joins.
+  - *Fifty people:* from 13 people on the seats are smaller and more to a row (6 on desktop, 3 on a phone). The
+    page with a full room and the host's controls: 2,866 → 2,050 px at 1366 wide. The hand is still below the
+    table; a full room on a phone remains a long scroll.
+  - *Lost connection:* the notice was part of the page and scrolled away with it, and it waited for the stream to
+    fail, which offline can take a long time. The bar and its notices now stay in view together, the browser's
+    own offline event raises the notice at once, and coming back online opens a fresh stream. Test first: it
+    failed before the change.
+  - *Long room name, long names, names in other scripts:* truncate with the full text in the title, as before; no
+    change needed.
+  - The join screens had no `main` landmark (Lighthouse accessibility 98): they have one now.
+  - The header's "Free" is "Pricing" in every language (finding 10); the page still says it is free.
+
+  Not done in this stage: no change to the reveal and consensus animations (they already turn the cards seat by
+  seat and mark consensus; reduced motion switches them off), and no manual screen-reader pass; the automated axe
+  checks in the browser tests pass.
 

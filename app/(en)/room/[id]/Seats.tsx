@@ -6,13 +6,14 @@ import { cardValue } from '@/lib/deck';
 import { taggedName } from '@/lib/room/names';
 import { type RoundView } from '@/lib/room/stats';
 import { useLanguage } from '@/app/LanguageProvider';
-import { IconCoffee, IconX, IconCheck, IconArrowRight, IconUsers, IconCrown, IconBell } from '@/app/icons';
+import { IconCoffee, IconX, IconCheck, IconArrowRight, IconUsers, IconCrown, IconBell, IconLink, IconCopy } from '@/app/icons';
 import { ROOM_TEXT } from './roomText';
 import { fill } from '@/lib/i18n';
 import { Avatar, NameTag } from './people';
 import { IconMoon, IconSmile } from './roomIcons';
 import { Pip, CardBack, CardFace, revealChipClass } from './cards';
-import { ICON_HOVER, TOUCH_REVEAL, ICON_BTN, ZH_TRACKING } from './styles';
+import { ICON_HOVER, TOUCH_REVEAL, ICON_BTN, ZH_TRACKING, OUTLINE_BTN } from './styles';
+import { copyText } from './browser';
 import { ReactionMenu } from './Reactions';
 import { type LocalUser, asQuestion } from './shared';
 import type { RoomAction } from './useRoomSession';
@@ -63,6 +64,14 @@ export function Seats({ room, user, view, reactionsOn, effectiveVote, effectiveV
     await roomAction('nudge', { targetId });
   }
 
+  // Alone at the table: the place beside ours asks for the team.
+  const [inviteCopied, setInviteCopied] = useState(false);
+  function copyInvite() {
+    copyText(`${window.location.origin}/room/${room.id}`, () => { setInviteCopied(true); setTimeout(() => setInviteCopied(false), 2000); });
+  }
+  // A full room: smaller seats, more to a row, so the hand isn't a long way down.
+  const crowded = participants.length > 12;
+
   return (
     <>
       {!participants.length ? (
@@ -87,7 +96,7 @@ export function Seats({ room, user, view, reactionsOn, effectiveVote, effectiveV
 
           {/* The table: a softly tinted surface, the seats on it */}
           <div className="rounded-xl p-2 sm:p-2.5 bg-slate-100/80 dark:bg-slate-950/60 ring-1 ring-inset ring-slate-200/80 dark:ring-slate-800">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+          <div className={`grid ${crowded ? 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-1.5' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2'}`}>
             {participants.map((p, seat) => {
               const isMe = p.id === user.id;
               // Reflect my own optimistic vote instantly (pre-reveal only).
@@ -114,12 +123,12 @@ export function Seats({ room, user, view, reactionsOn, effectiveVote, effectiveV
                   data-participant-id={p.id}
                   // When this seat's card turns over at the reveal (room.css .pc-flip)
                   style={{ '--flip-delay': `${Math.round(seat * flipStep)}ms` } as React.CSSProperties}
-                  className={`group relative flex flex-col items-center gap-2 rounded-xl p-3 bg-white dark:bg-slate-900 ring-1 ring-slate-200/80 dark:ring-slate-800 shadow-card transition-opacity ${isAway ? 'opacity-50' : ''}`}
+                  className={`group relative flex min-w-0 flex-col items-center rounded-xl ${crowded ? 'gap-1.5 px-1.5 py-2.5' : 'gap-2 p-3'} bg-white dark:bg-slate-900 ring-1 ring-slate-200/80 dark:ring-slate-800 shadow-card transition-opacity ${isAway ? 'opacity-50' : ''}`}
                 >
                   {/* Avatar + status badges; our own seat is ringed in the accent */}
                   <div className="relative">
                     <div className={`rounded-full ${isMe ? 'ring-2 ring-accent-500 dark:ring-accent-400 ring-offset-2 ring-offset-white dark:ring-offset-slate-900' : ''}`}>
-                      <Avatar p={p} size="md" />
+                      <Avatar p={p} size={crowded ? 'sm' : 'md'} />
                     </div>
                     {isCreatorP && (
                       <span role="img" aria-label={rt.host} title={rt.host}
@@ -254,6 +263,16 @@ export function Seats({ room, user, view, reactionsOn, effectiveVote, effectiveV
                 </div>
               );
             })}
+            {participants.length === 1 && (
+              <div className="flex flex-col items-center justify-center gap-2 rounded-xl p-3 text-center border-[1.5px] border-dashed border-slate-300 dark:border-slate-700">
+                <span className="w-10 h-10 rounded-full bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center"><IconLink size={18} /></span>
+                <span className="text-sm font-medium text-slate-700 dark:text-slate-200 text-balance">{t.inviteTeam}</span>
+                <button type="button" onClick={copyInvite}
+                  className={`min-h-10 sm:min-h-9 px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors ${inviteCopied ? 'border-emerald-600/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : OUTLINE_BTN}`}>
+                  {inviteCopied ? <IconCheck size={14} /> : <IconCopy size={14} />} {inviteCopied ? t.linkCopied : t.copyLink}
+                </button>
+              </div>
+            )}
           </div>
           </div>{/* end the table */}
         </>

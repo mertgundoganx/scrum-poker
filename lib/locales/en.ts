@@ -41,6 +41,7 @@ const en = {
   statMax: 'Max',
   consensus: 'Consensus!',
   copyLink: 'Copy Link',
+  inviteTeam: 'Invite your team',
   linkCopied: 'Copied!',
   voteDistribution: 'Distribution',
   revealVotes: 'Reveal Votes',
@@ -135,7 +136,7 @@ const en = {
   guideLink: 'How to Run a Session',
   navGuide: 'Guide',
   navBlog: 'Blog',
-  navPricing: 'Free',
+  navPricing: 'Pricing',
 
   // Legal footer
   footerPrivacy: 'Privacy',

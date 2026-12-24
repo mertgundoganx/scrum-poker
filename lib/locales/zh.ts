@@ -42,6 +42,7 @@ const zh: Translations = {
   statMax: '最大',
   consensus: '达成共识！',
   copyLink: '复制链接',
+  inviteTeam: '邀请你的团队',
   linkCopied: '已复制！',
   voteDistribution: '分布',
   revealVotes: '揭晓投票',
@@ -133,7 +134,7 @@ const zh: Translations = {
   guideLink: '如何开展会议',
   navGuide: '指南',
   navBlog: '博客',
-  navPricing: '免费',
+  navPricing: '价格',
 
   // Legal footer
   footerPrivacy: '隐私',

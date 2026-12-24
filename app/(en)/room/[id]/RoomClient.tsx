@@ -243,28 +243,33 @@ export default function RoomClient({ roomId, roomName }: {
       )}
 
       <div className={`min-h-screen flex flex-col ${ZH_EYEBROWS} ${shake ? 'animate-shake' : ''}`}>
-        <RoomHeader roomId={roomId} room={room} user={user} view={derived} settings={settings}
-          chatOpen={chatOpen} unreadChat={unreadChat} chatButtonRef={chatButtonRef} toggleChat={toggleChat}
-          soundOn={soundOn} toggleSound={toggleSound} toggleKept={toggleKept}
-          onOpenProfile={() => setShowSettings(true)} onShowShortcuts={() => setShowShortcuts(true)} onMenuOpen={closePopovers}
-          roomAction={roomAction} flashActionError={flashActionError} reportRefusal={reportRefusal} notSaved={notSaved} />
+        {/* The bar and what the room has to say stay in view while the page scrolls (a lost connection
+            mustn't go unseen halfway down a full table). Above the chat panel and the room's own
+            popovers: the bar's menus (More is a tall one) open over them. */}
+        <div className="sticky top-0 z-[55]">
+          <RoomHeader roomId={roomId} room={room} user={user} view={derived} settings={settings}
+            chatOpen={chatOpen} unreadChat={unreadChat} chatButtonRef={chatButtonRef} toggleChat={toggleChat}
+            soundOn={soundOn} toggleSound={toggleSound} toggleKept={toggleKept}
+            onOpenProfile={() => setShowSettings(true)} onShowShortcuts={() => setShowShortcuts(true)} onMenuOpen={closePopovers}
+            roomAction={roomAction} flashActionError={flashActionError} reportRefusal={reportRefusal} notSaved={notSaved} />
 
-        {sseStatus === 'reconnecting' && (
-          <div role="status" className="bg-amber-50 dark:bg-amber-500/10 border-b border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300 text-sm font-medium text-center py-1.5 px-3 animate-pop-in flex items-center justify-center gap-2">
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-            {t.sseReconnecting}
-          </div>
-        )}
-        {actionError && (
-          <div role="alert" className="bg-red-50 dark:bg-red-500/10 border-b border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-400 text-sm font-medium text-center py-1.5 px-3 animate-pop-in flex items-center justify-center gap-2">
-            <IconAlert size={15} className="shrink-0" /> {actionError}
-          </div>
-        )}
-        {deckToast && (
-          <div role="status" className="bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-sm font-medium text-center py-1.5 px-3 animate-pop-in flex items-center justify-center gap-2">
-            <IconLayers size={15} className="shrink-0" /> <span>{t.deckChangedTo} <strong>{deckLabelFor(t, deckToast)}</strong></span>
-          </div>
-        )}
+          {sseStatus === 'reconnecting' && (
+            <div role="status" className="bg-amber-50 dark:bg-amber-950 border-b border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300 text-sm font-medium text-center py-1.5 px-3 animate-pop-in flex items-center justify-center gap-2">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+              {t.sseReconnecting}
+            </div>
+          )}
+          {actionError && (
+            <div role="alert" className="bg-red-50 dark:bg-red-950 border-b border-red-200 dark:border-red-500/20 text-red-700 dark:text-red-400 text-sm font-medium text-center py-1.5 px-3 animate-pop-in flex items-center justify-center gap-2">
+              <IconAlert size={15} className="shrink-0" /> {actionError}
+            </div>
+          )}
+          {deckToast && (
+            <div role="status" className="bg-slate-100 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 text-sm font-medium text-center py-1.5 px-3 animate-pop-in flex items-center justify-center gap-2">
+              <IconLayers size={15} className="shrink-0" /> <span>{t.deckChangedTo} <strong>{deckLabelFor(t, deckToast)}</strong></span>
+            </div>
+          )}
+        </div>
 
         {/* With the chat open on wide screens the column moves aside, so the panel covers no results */}
         <main className={`flex-1 w-full px-3 py-4 ${chatOpen ? 'lg:pe-[19.5rem]' : ''}`}>

@@ -294,7 +294,7 @@ test.describe('page structure', () => {
   test('every subpage has the same breadcrumb trail, in the same place, under the logo', async ({ page }) => {
     const pages: [string, string[]][] = [
       ['/guide', ['Home', 'Guide']],
-      ['/pricing', ['Home', 'Free']],
+      ['/pricing', ['Home', 'Pricing']],
       ['/blog', ['Home', 'Blog']],
       ['/blog/agile-velocity', ['Home', 'Blog', 'Agile Velocity: How to Calculate, Track and Use It for Sprint Planning']],
       ['/demo', ['Home', 'Live Demo']],

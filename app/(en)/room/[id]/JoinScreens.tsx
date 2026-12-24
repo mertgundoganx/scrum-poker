@@ -20,10 +20,10 @@ import type { JoinResult } from './shared';
 export function RoomSplash() {
   const { t } = useLanguage();
   return (
-    <div className="min-h-screen flex items-center justify-center p-4" role="status" aria-live="polite">
+    <main className="min-h-screen flex items-center justify-center p-4" role="status" aria-live="polite">
       <span className="sr-only">{t.btnJoining}</span>
       <LogoMark size={40} />
-    </div>
+    </main>
   );
 }
 
@@ -31,7 +31,7 @@ export function RoomSplash() {
 export function RoomClosedScreen({ roomName }: { roomName?: string }) {
   const { t, locale } = useLanguage();
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <main className="min-h-screen flex items-center justify-center p-4">
       <div className="glass-strong rounded-xl p-8 text-center w-full max-w-sm animate-pop-in">
         <div className="mx-auto mb-4 w-14 h-14 rounded-xl bg-accent-50 dark:bg-accent-500/15 text-accent-600 dark:text-accent-400 flex items-center justify-center">
           <IconLock size={26} strokeWidth={1.75} />
@@ -40,7 +40,7 @@ export function RoomClosedScreen({ roomName }: { roomName?: string }) {
         <p role="alert" className="text-slate-600 dark:text-slate-300 text-sm mb-5">{t.errRoomClosed}</p>
         <Link href={localizedPath(locale, '/')} prefetch={false} className="btn-primary inline-flex items-center justify-center h-11 px-5 rounded-lg text-white font-semibold text-sm">{t.btnHome}</Link>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -86,7 +86,7 @@ export function JoinForm({ roomName, defaults, joining, joinError, onJoin }: {
 
   const preview: Participant = { id: 'p', name: nameInput || '?', avatar: avatarInput };
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <main className="min-h-screen flex items-center justify-center p-4">
       <div className="glass-strong rounded-xl w-full max-w-sm overflow-hidden animate-pop-in">
         <div className="px-5 pt-6 pb-3 flex flex-col items-center text-center">
           <div className="mb-2"><LogoMark size={40} /></div>
@@ -114,7 +114,7 @@ export function JoinForm({ roomName, defaults, joining, joinError, onJoin }: {
           </button>
         </form>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -122,7 +122,7 @@ export function JoinForm({ roomName, defaults, joining, joinError, onJoin }: {
 export function RoomGoneScreen({ kicked }: { kicked: boolean }) {
   const { t, locale } = useLanguage();
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
+    <main className="min-h-screen flex items-center justify-center p-4">
       <div className="glass-strong rounded-xl p-8 text-center max-w-xs animate-pop-in">
         <div className="mx-auto mb-4 w-14 h-14 rounded-xl bg-accent-50 dark:bg-accent-500/15 text-accent-600 dark:text-accent-400 flex items-center justify-center">
           <IconDoor size={28} strokeWidth={1.75} />
@@ -131,7 +131,7 @@ export function RoomGoneScreen({ kicked }: { kicked: boolean }) {
         <p className="text-slate-600 dark:text-slate-300 text-sm mb-5">{kicked ? t.kickedSub : t.roomGoneSub}</p>
         <Link href={localizedPath(locale, '/')} prefetch={false} className="btn-primary inline-flex items-center justify-center h-11 px-5 rounded-lg text-white font-semibold text-sm">{t.btnHome}</Link>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -139,11 +139,11 @@ export function RoomGoneScreen({ kicked }: { kicked: boolean }) {
 export function RoomConnecting() {
   const { t } = useLanguage();
   return (
-    <div className="min-h-screen flex items-center justify-center">
+    <main className="min-h-screen flex items-center justify-center">
       <div className="text-center" role="status">
         <div className="mb-3 inline-block"><LogoMark size={44} /></div>
         <p className="text-slate-500 dark:text-slate-400 text-sm">{t.connecting}</p>
       </div>
-    </div>
+    </main>
   );
 }

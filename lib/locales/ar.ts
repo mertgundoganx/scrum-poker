@@ -41,6 +41,7 @@ const ar: Translations = {
   statMax: 'الأعلى',
   consensus: 'إجماع!',
   copyLink: 'نسخ الرابط',
+  inviteTeam: 'ادعُ فريقك',
   linkCopied: 'تم النسخ!',
   voteDistribution: 'التوزيع',
   revealVotes: 'كشف الأصوات',
@@ -139,7 +140,7 @@ const ar: Translations = {
   guideLink: 'كيف تدير جلسة',
   navGuide: 'الدليل',
   navBlog: 'المدونة',
-  navPricing: 'مجاني',
+  navPricing: 'الأسعار',
 
   // Legal footer
   footerPrivacy: 'الخصوصية',

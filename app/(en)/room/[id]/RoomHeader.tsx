@@ -153,8 +153,7 @@ export function RoomHeader({ roomId, room, user, view, settings, chatOpen, unrea
   };
 
   return (
-    // Above the chat panel and the room's own popovers: its menus (More is a tall one) open over them
-    <header className="glass border-b border-slate-200 dark:border-slate-800 sticky top-0 z-[55]" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
+    <header className="glass border-b border-slate-200 dark:border-slate-800" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
       <div className="max-w-4xl mx-auto px-3 h-14 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0 flex-1">
           {/* Not prefetched: the home page is rarely where a room session goes next. */}

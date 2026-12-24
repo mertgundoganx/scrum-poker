@@ -87,3 +87,20 @@ test('a refused change says why and keeps what was typed', async ({ browser }) =
 
   await host.context.close();
 });
+
+test('a lost connection is said at once, in view wherever the page is scrolled, and clears when it is back', async ({ browser }) => {
+  const host = await newPerson(browser);
+  const guest = await newPerson(browser);
+  const code = await createRoom(host.page, { name: 'Hostess', room: 'Tunnel' });
+  await joinRoom(guest.page, code, 'Visitor');
+  await guest.page.setViewportSize({ width: 390, height: 500 });
+  await guest.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await guest.context.setOffline(true);
+  const notice = guest.page.getByRole('status').filter({ hasText: 'Reconnecting…' });
+  await expect(notice).toBeInViewport();
+  await guest.context.setOffline(false);
+  await expect(notice).toBeHidden();
+  // The room it came back to is the live one.
+  await card(host.page, '5').click();
+  await expect(participant(guest.page, 'Hostess').locator('.pc-back')).toBeVisible();
+});

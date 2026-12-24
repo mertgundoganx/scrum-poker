@@ -411,7 +411,18 @@ export function useRoomSession({ roomId, soundOnRef, chatOpenRef, reactionLayerR
       if (reconnectingFromBfcache) return; // pageshow already handled it
       reconnectIfClosed();
     }
-    // Back online, or back on the tab: don't wait for the backoff.
+    // The browser knows it is offline before the stream notices: say so at once.
+    function handleOffline() {
+      if (kickedRef.current || !userRef.current) return;
+      setSseStatus('reconnecting');
+    }
+    // Back online: a stream that lived through the gap may be dead without knowing it, so open a new one.
+    function reconnectNow() {
+      if (kickedRef.current || !userRef.current) return;
+      sseRetryCount.current = 0;
+      connectSSE();
+    }
+    // Back on the tab: don't wait for the backoff.
     function reconnectIfClosed() {
       if (kickedRef.current || !userRef.current) return;
       if (!eventSourceRef.current || eventSourceRef.current.readyState === EventSource.CLOSED) {
@@ -421,12 +432,14 @@ export function useRoomSession({ roomId, soundOnRef, chatOpenRef, reactionLayerR
     }
     window.addEventListener('pagehide', handleLeave);
     window.addEventListener('pageshow', handlePageShow);
-    window.addEventListener('online', reconnectIfClosed);
+    window.addEventListener('online', reconnectNow);
+    window.addEventListener('offline', handleOffline);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     teardownRef.current = () => {
       window.removeEventListener('pagehide', handleLeave);
       window.removeEventListener('pageshow', handlePageShow);
-      window.removeEventListener('online', reconnectIfClosed);
+      window.removeEventListener('online', reconnectNow);
+      window.removeEventListener('offline', handleOffline);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   });
