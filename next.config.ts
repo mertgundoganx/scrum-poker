@@ -11,10 +11,17 @@ const scriptSrc = process.env.NODE_ENV === 'development'
   ? "'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com"
   : "'self' 'unsafe-inline' https://static.cloudflareinsights.com";
 
+// Styles come from our own files only; what stays inline is the style attribute, which
+// React writes into the HTML and no hash or nonce can cover. A development server adds
+// its styles as elements. Keep in step with proxy.ts.
+const styleSrc = process.env.NODE_ENV === 'development'
+  ? ["style-src 'self' 'unsafe-inline'"]
+  : ["style-src 'self'", "style-src-attr 'unsafe-inline'"];
+
 const csp = [
   "default-src 'self'",
   `script-src ${scriptSrc}`,
-  "style-src 'self' 'unsafe-inline'",
+  ...styleSrc,
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "connect-src 'self' https://cloudflareinsights.com",

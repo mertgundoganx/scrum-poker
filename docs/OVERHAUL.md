@@ -16,8 +16,8 @@ Kept current so the work can be picked up from here.
 | 1. Dependencies | done |
 | 2. Architecture and unit tests | done |
 | 3. Design and experience | done |
-| 4. Performance | done, load test to repeat |
-| 5. Security | |
+| 4. Performance | done |
+| 5. Security | done |
 | 6. SEO and content | |
 | 7. Growth | |
 | 8. Cloudflare | |
@@ -232,7 +232,46 @@ Ordered by effect for the effort. The numbered claims of the brief are marked *c
   Lighthouse now: `/`, `/tr`, `/ar`, `/guide`, blog 100/100/100/100, LCP 1.1 s, CLS ≤ 0.01, TBT ≤ 40 ms; room
   join 100/100/100 (SEO not counted, it is noindex), LCP 0.9 s.
 
-  **Load test: not comparable yet.** The run after these changes (p99 3,257 ms, errors) was taken while other
-  programs on the machine held the load average at 42 (the browser tests took three times their usual time in
-  the same minutes). To be repeated on a quiet machine before the figures go into the final table.
+  **Load test**, repeated on a quiet machine (a first run was taken while other programs held the load average
+  at 42 and is discarded: p99 3,257 ms, errors). Four runs, the last after the security stage:
+
+  | | Requests | p50 | p95 | p99 | Errors | Memory idle | Memory peak |
+  |---|---|---|---|---|---|---|---|
+  | Baseline (one run) | 14,441 | 1.7 ms | 5.8 ms | 15.5 ms | none | 200 MB | 347 MB |
+  | Now (four runs) | 14,487 to 14,562 | 1.5 to 1.7 ms | 3.8 to 4.6 ms | 6.0 to 7.2 ms | none | 139 to 207 MB | 352 to 367 MB |
+
+  Latency is not worse. Peak memory reads 1 to 6% above the baseline's single run; the four runs differ among
+  themselves by 15 MB, so this is inside what one run can tell, and not shown to be better either.
+
+- **Stage 5, security.** Checks: typecheck, lint, compiler (120, none skipped), unit 230 passed (was 221),
+  build, weight budget, e2e 150 passed, layout 151 passed.
+
+  A review of the server against the threat model (authorization on every route, code guessing, owner key,
+  room cookie, event streams, input, limits, headers, logs, exports, links, service worker, Redis restore),
+  each claim tried against a local server. What held is listed in ARCHITECTURE.md as before; what did not:
+
+  | Finding | Severity | Fix | Test written first |
+  |---|---|---|---|
+  | A client that opens the event stream and stops reading had every update queued for it without limit: enough such streams could fill the heap of the one process that holds every room. | medium | A stream with 512 KB unread is dropped and its backlog freed (`lib/eventStream.ts`). Tried against the built server: a stalled reader was cut off after 0.9 MB of 3.3 MB; a load test dropped none. | `test/eventStream.test.ts` |
+  | The caps on rooms and streams per address counted an IPv6 /64, and a provider hands out /56s and /48s: one customer could take all 2,000 rooms or 6,000 streams. | medium | The same caps per network (IPv4 /24, IPv6 /48): 100 rooms, 500 streams, and a create limit. Someone with many networks is still Cloudflare's to stop. | `test/store.test.ts` |
+  | In an anonymous round, removing someone (or their leaving) after the reveal took their card out of the list: the one that went missing was theirs. | low | The card stays until the next round. | `test/store.test.ts` |
+  | An id whose seat had lapsed (15 to 90 s away) could be taken by anyone in the room who had seen it, without its cookie. | low | A room remembers the last 200 ids that left; they need their cookie like the ones present. A browser without it gets a fresh id, as before. | `test/store.test.ts` |
+  | A Markdown export kept a story such as `![](https://…)` live where it was pasted. | info | Brackets, `<` and backticks are escaped. | `test/roomExport.test.ts` |
+  | Without a proxy in front (the plain Docker example), the client names its own address in `X-Forwarded-For`. | low, deployment | Documented under *Running your own instance*; production is behind Cloudflare and Shipwick's proxy. | none: documentation |
+
+  Two statements in ARCHITECTURE.md were wrong and are corrected: story links may be `http` too, and the home
+  page does show text a visitor typed (their own room names, from their own storage).
+
+  *Content-Security-Policy.* Styles now come from our files only on every page (`style-src 'self'`, with
+  `style-src-attr 'unsafe-inline'` for the style attribute React writes): possible since Stage 4 took the
+  stylesheet out of the HTML. Tests: the policy itself, and a walk through the static pages and the demo with
+  no violation. **The static pages keep `script-src 'unsafe-inline'`**: each carries 27 to 36 inline scripts
+  from Next that differ per page and build; why neither a nonce nor hashes fit is in ARCHITECTURE.md.
+
+  *CI.* CodeQL (JavaScript/TypeScript and the workflows, `security-extended`) on pushes, pull requests and
+  weekly; dependency review on pull requests (fails on a moderate or higher advisory). Both pinned by commit.
+  **Not run yet**: they run on GitHub, and nothing has been pushed.
+
+  Not changed, noted: a dropped stream makes Next log "failed to pipe response" with a stack once; log lines
+  carry room codes with participant ids (no names, text, keys or addresses), so log access is room access.
 

@@ -1,6 +1,7 @@
 import 'server-only';
 import { EventEmitter } from 'events';
 import { roomLogger } from '@/lib/logger';
+import { networkKey } from '@/lib/clientIp';
 import { cutText, getCards, cleanCustomCards, cleanIssueUrl, isDeckType, type DeckType } from '@/lib/deck';
 import { AVATARS, MAX_CARD, MAX_CHAT, MAX_NAME, MAX_PARTICIPANTS, MAX_QUEUE, MAX_ROOM_NAME, MAX_STORY, MIN_CUSTOM_CARDS, REACTIONS, ROOM_CODE_LENGTH, TIMER_LIMITS_MS } from '@/lib/limits';
 
@@ -296,7 +297,14 @@ const MAX_STREAMS_PER_ROOM = 150;
 // An office behind one address has many people, each with a tab or two.
 const MAX_STREAMS_PER_ADDRESS = 100;
 const MAX_STREAMS = 6_000;
-export const MAX_ROOMS_PER_ADDRESS = 20;
+const MAX_ROOMS_PER_ADDRESS = 20;
+// The same two caps for the network around an address (an IPv4 /24, an IPv6 /48): a
+// provider hands out IPv6 by the /56 or /48, each /64 of which counts as an address,
+// so without these a single customer could take every room or stream there is.
+const MAX_ROOMS_PER_NETWORK = 100;
+const MAX_STREAMS_PER_NETWORK = 500;
+// Ids that left a room, remembered so that nobody else can sit down as them.
+const MAX_FORMER_SEATS = 200;
 
 declare global {
   var __scrumRooms: Map<string, Room> | undefined;
@@ -332,6 +340,9 @@ export function roomCapacityLeft(): number {
 const roomCreators: Map<string, string> = ((globalThis as { __scrumRoomCreators?: Map<string, string> }).__scrumRoomCreators ??= new Map());
 const roomsByAddress: Map<string, number> = ((globalThis as { __scrumRoomsByAddress?: Map<string, number> }).__scrumRoomsByAddress ??= new Map());
 const streamsByAddress: Map<string, number> = ((globalThis as { __scrumStreamsByAddress?: Map<string, number> }).__scrumStreamsByAddress ??= new Map());
+const roomsByNetwork = new Map<string, number>();
+const streamsByNetwork = new Map<string, number>();
+const formerSeats = new Map<string, Set<string>>();
 let openStreams = 0;
 
 function addCount(map: Map<string, number>, key: string, by: number): void {
@@ -340,9 +351,10 @@ function addCount(map: Map<string, number>, key: string, by: number): void {
   else map.delete(key);
 }
 
-/** Live rooms opened from this address. */
-export function roomsOpenedBy(address: string): number {
-  return roomsByAddress.get(address) ?? 0;
+/** Whether this address, and the network around it, may open another room. */
+export function canOpenRoom(address: string): boolean {
+  return (roomsByAddress.get(address) ?? 0) < MAX_ROOMS_PER_ADDRESS
+    && (roomsByNetwork.get(networkKey(address)) ?? 0) < MAX_ROOMS_PER_NETWORK;
 }
 
 /** Whether this participant, from this address, may open another event stream. */
@@ -350,6 +362,7 @@ export function canOpenStream(roomId: string, userId: string, address: string): 
   return (connections.get(presenceKey(roomId, userId)) ?? 0) < MAX_STREAMS_PER_USER
     && (roomStreams.get(roomId) ?? 0) < MAX_STREAMS_PER_ROOM
     && (streamsByAddress.get(address) ?? 0) < MAX_STREAMS_PER_ADDRESS
+    && (streamsByNetwork.get(networkKey(address)) ?? 0) < MAX_STREAMS_PER_NETWORK
     && openStreams < MAX_STREAMS;
 }
 
@@ -372,8 +385,10 @@ function scheduleDelete(roomId: string, ms = EMPTY_ROOM_TTL_MS): void {
     if (creator !== undefined) {
       roomCreators.delete(roomId);
       addCount(roomsByAddress, creator, -1);
+      addCount(roomsByNetwork, networkKey(creator), -1);
     }
     emitters.delete(roomId);
+    formerSeats.delete(roomId);
     deleteTimers.delete(roomId);
     chatHistory.delete(roomId);
     partsCache.delete(roomId);
@@ -482,6 +497,7 @@ export function connect(roomId: string, userId: string, address: string): void {
   connections.set(key, (connections.get(key) ?? 0) + 1);
   roomStreams.set(roomId, (roomStreams.get(roomId) ?? 0) + 1);
   addCount(streamsByAddress, address, 1);
+  addCount(streamsByNetwork, networkKey(address), 1);
   openStreams++;
   cancelRemoval(roomId, userId);
   const room = rooms.get(roomId);
@@ -495,6 +511,7 @@ export function connect(roomId: string, userId: string, address: string): void {
 /** An event stream of this participant closed. */
 export function disconnect(roomId: string, userId: string, address: string): void {
   addCount(streamsByAddress, address, -1);
+  addCount(streamsByNetwork, networkKey(address), -1);
   openStreams = Math.max(0, openStreams - 1);
   const streams = (roomStreams.get(roomId) ?? 1) - 1;
   if (streams > 0) roomStreams.set(roomId, streams);
@@ -526,7 +543,8 @@ function removeParticipant(roomId: string, userId: string): void {
   const room = rooms.get(roomId);
   if (!room || !has(room.participants, userId)) return;
   delete room.participants[userId];
-  delete room.votes[userId];
+  if (!staysOnTable(room)) delete room.votes[userId];
+  rememberSeat(roomId, userId);
   if (room.creatorId === userId) handOverHost(room);
   if (room.settings?.autoReveal) maybeAutoReveal(room);
   commit(roomId, room);
@@ -582,6 +600,36 @@ export function setSettings(roomId: string, userId: string, changes: Partial<Roo
 
 export function isParticipant(room: Room, userId: string): boolean {
   return has(room.participants, userId);
+}
+
+/**
+ * Whether the card of someone leaving the room stays: in a revealed anonymous round
+ * the card that went missing would show what that person played.
+ */
+function staysOnTable(room: Room): boolean {
+  return room.revealed && Boolean(room.settings?.anonymous);
+}
+
+function rememberSeat(roomId: string, userId: string): void {
+  const seats = formerSeats.get(roomId) ?? new Set<string>();
+  seats.delete(userId);
+  seats.add(userId);
+  // The oldest goes first.
+  for (const id of seats) {
+    if (seats.size <= MAX_FORMER_SEATS) break;
+    seats.delete(id);
+  }
+  formerSeats.set(roomId, seats);
+}
+
+/**
+ * Whether joining as `userId` takes the room cookie that proves the id: it is in the
+ * room, was until it left (everyone in the room saw the id), is the host's, or showed
+ * the owner key. Without that, anyone who saw an id could sit down as its owner.
+ */
+export function seatNeedsCookie(room: Room, userId: string): boolean {
+  return isParticipant(room, userId) || room.creatorId === userId || isRoomOwner(room, userId)
+    || (formerSeats.get(room.id)?.has(userId) ?? false);
 }
 
 export function isBanned(room: Room, userId: string): boolean {
@@ -710,6 +758,7 @@ export function createRoom(name: string, creatorId: string, creatorName: string,
   if (creatorAddress !== undefined) {
     roomCreators.set(id, creatorAddress);
     addCount(roomsByAddress, creatorAddress, 1);
+    addCount(roomsByNetwork, networkKey(creatorAddress), 1);
   }
   saveToRedis(id);
   // The creator holds a seat until their page connects.
@@ -946,7 +995,7 @@ export function kickUser(roomId: string, creatorId: string, targetId: string): R
   // The kept room's owner stays: a host without the key can't lock them out.
   if (isRoomOwner(room, targetId) && !isRoomOwner(room, creatorId)) return 'rejected';
   delete room.participants[targetId];
-  delete room.votes[targetId];
+  if (!staysOnTable(room)) delete room.votes[targetId];
   room.banned = [...(room.banned ?? []).filter(id => id !== targetId), targetId].slice(-MAX_BANNED);
   cancelRemoval(roomId, targetId);
   roomLogger.info({ roomId, creatorId, targetId }, 'User kicked');

@@ -91,6 +91,43 @@ test.describe('Content-Security-Policy', () => {
     await api.dispose();
   });
 
+  test('no page may add a style element: only style attributes are inline', async ({ playwright, baseURL }) => {
+    const code = await newRoom(playwright, baseURL!);
+    const api = await playwright.request.newContext({ baseURL, extraHTTPHeaders: { 'X-Forwarded-For': randomIp() } });
+    for (const path of ['/', '/guide', `/room/${code}`]) {
+      const policy = policyOf(await api.get(path));
+      // A development server adds its styles as elements: the strict form is production's.
+      if (policy.get('script-src')!.includes("'unsafe-eval'")) continue;
+      expect(policy.get('style-src'), path).toEqual(["'self'"]);
+      expect(policy.get('style-src-attr'), path).toEqual(["'unsafe-inline'"]);
+    }
+    await api.dispose();
+  });
+
+  test('the static pages load and work without a violation', async ({ browser }) => {
+    const context = await browser.newContext({ extraHTTPHeaders: { 'X-Forwarded-For': randomIp() } });
+    const page = await context.newPage();
+    const violations: string[] = [];
+    await page.exposeFunction('__violation', (v: string) => { violations.push(v); });
+    await page.addInitScript(() => {
+      document.addEventListener('securitypolicyviolation', e => {
+        void (window as unknown as { __violation: (v: string) => Promise<void> })
+          .__violation(`${location.pathname}: ${e.violatedDirective} ${e.blockedURI} ${e.sample}`);
+      });
+    });
+    for (const path of ['/', '/tr', '/ar', '/guide', '/pricing', '/demo']) {
+      await page.goto(path);
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await page.waitForLoadState('networkidle');
+    }
+    // The demo moves cards and bars with styles set from script.
+    await page.getByRole('button', { name: 'Vote 13', exact: true }).click();
+    await page.getByRole('button', { name: /Reveal Votes/ }).click();
+    await expect(page.getByRole('main').getByRole('status')).toContainText('Suggested');
+    expect(violations.filter(v => !v.includes('cloudflareinsights'))).toEqual([]);
+    await context.close();
+  });
+
   test('the room loads without a violation: theme before paint, owner key, beacon, voting', async ({ browser, playwright, baseURL }) => {
     const code = await newRoom(playwright, baseURL!);
     const context = await browser.newContext({ colorScheme: 'dark', extraHTTPHeaders: { 'X-Forwarded-For': randomIp() } });

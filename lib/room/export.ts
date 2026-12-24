@@ -26,9 +26,14 @@ export function csvField(value: string): string {
   return `"${safe.replace(/"/g, '""')}"`;
 }
 
-/** A Markdown table cell: backslashes and pipes escaped (backslashes first, so "\|" can't end the cell), line breaks flattened. */
+/**
+ * A Markdown table cell: backslashes and pipes escaped (backslashes first, so "\|" can't
+ * end the cell), line breaks flattened. Brackets, "<" and backticks are escaped too: a
+ * story then stays text in the wiki or ticket the table is pasted into, not an image
+ * that is fetched, a link under another label, or HTML.
+ */
 export function mdCell(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
+  return value.replace(/\\/g, '\\\\').replace(/[|[\]<`]/g, '\\$&').replace(/\s*\n\s*/g, ' ');
 }
 
 /** Who voted what, for exports ("Ayla: 5; Baran: 8"; just the cards in anonymous rounds). */

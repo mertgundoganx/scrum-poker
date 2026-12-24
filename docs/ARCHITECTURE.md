@@ -145,15 +145,17 @@ holds its **owner key** (`lib/keptRooms.ts` on the server, `lib/ownedRooms.ts` i
 
 | Threat | Measure |
 |---|---|
-| Acting as someone else in a room | A signed room cookie per seat; ids already in the room, the host's and owners' need it to take a seat |
+| Acting as someone else in a room | A signed room cookie per seat; ids in the room, ids that left it (the last 200), the host's and owners' need it to take a seat |
 | Taking over a kept room | Only the owner key manages it; stored as a SHA-256 hash, compared in constant time; ids that showed it can't be removed by a host without it |
 | Cross-site requests | `proxy.ts` refuses API changes whose `Sec-Fetch-Site` is another site, and bodies that aren't `application/json`; SameSite cookies |
 | Oversized input | Request bodies of 128 KB and more are refused, also when sent without a Content-Length; every text field has a length limit (see [Limits](#limits)) |
 | Malformed input | Every field is type-checked; a body that isn't a JSON object, or a mistyped field, is a 400 and changes nothing (see [Input rules](#input-rules)) |
 | Look-alike names | All text is NFC-normalized; invisible and direction-changing characters (bidi overrides and isolates, zero-width spaces, fillers that render as nothing, Unicode tags) are removed, and so are joiners that join nothing. Names that still read alike (`lib/confusables.ts`) are pointed out in the room, not refused |
-| Flooding | In-memory rate limits per IP address (per /64 for IPv6), per network for a few, per person and per action; caps on rooms, seats, streams and kept rooms, per address and in total; round history trimmed by size |
+| Flooding | In-memory rate limits per IP address (per /64 for IPv6), per network for a few, per person and per action; caps on rooms, seats, streams and kept rooms, per address, per network (rooms and streams) and in total; round history trimmed by size |
+| A client that stops reading | An event stream with more than 512 KB waiting to be read is dropped and its backlog freed (`lib/eventStream.ts`); a page that was only slow reconnects |
+| Unmasking an anonymous vote | Revealed cards come as a sorted list without names; the card of someone who leaves or is removed after the reveal stays in it, since the one that went missing would be theirs |
 | Spoofed client address | `CF-Connecting-IP` is believed only when the request reached the app through a Cloudflare address (`lib/clientIp.ts`) |
-| Cross-site scripting | React escapes all user text; links in stories are https only and built as elements; the issue link pattern is an https address with `{key}` in its path, query or fragment. The room page, the only one that shows what people type, gets a Content-Security-Policy per request from `proxy.ts`: no inline script but Next's (with a fresh nonce) and ours (by SHA-256 hash, `lib/inlineScripts.ts`). The other pages are built once and show nothing visitors typed; their static policy in `next.config.ts` allows inline scripts, since a built page can't carry a nonce. Both limit script origins, connections and frames. The home page opens rooms with a full page load, so a room never runs under the static policy |
+| Cross-site scripting | React escapes all user text; links in stories are http or https only and built as elements (`rel="noopener noreferrer nofollow"`); a Markdown export escapes what would make a story an image, a link or HTML where it is pasted; the issue link pattern is an https address with `{key}` in its path, query or fragment. The room page, the only one that shows what people type, gets a Content-Security-Policy per request from `proxy.ts`: no inline script but Next's (with a fresh nonce) and ours (by SHA-256 hash, `lib/inlineScripts.ts`). The other pages are built once and show nothing other visitors typed (the home page lists the names of rooms this browser opened, from its own storage); their static policy in `next.config.ts` allows inline scripts, since a built page can't carry a nonce (see below). Both take styles from our own files only (`style-src 'self'`; only the style attribute stays inline) and limit script origins, connections and frames. The home page opens rooms with a full page load, so a room never runs under the static policy |
 | Clickjacking, sniffing | `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, HSTS, `Cross-Origin-Opener-Policy` (`next.config.ts`) |
 | Leaking through caches | API answers are `Cache-Control: private, no-store`; the service worker caches no API answers or room pages |
 | Prototype pollution | Ids are checked against a strict pattern, object keys are looked up as own properties only, and request bodies are read into objects without a prototype |
@@ -161,6 +163,15 @@ holds its **owner key** (`lib/keptRooms.ts` on the server, `lib/ownedRooms.ts` i
 | Guessing room codes | A lookup of a code with no room (the room API, joining, the room page) counts against the address and its network, each code once per ten minutes. Past 30 codes per address or 100 per network, every lookup from there is refused (429 from the API, 404 on the room page), real rooms included, until the window moves on. On the API, someone with the room cookie of that code is never blocked: it was issued, not guessed. Room actions and the event stream look nothing up without that cookie |
 | A damaged or tampered Redis copy | Rooms and chat read back from Redis, and kept rooms opened again, go through `cleanRestoredRoom()` (`lib/store.ts`): the rules for fresh input, field by field (see *Stored rooms* in [Input rules](#input-rules)) |
 | A compromised process | In production (`shipwick.yaml`) both containers run as unprivileged users with no capabilities and a read-only file system; only Next's cache, `/tmp` and Redis's `/data` are writable |
+
+**Why the static pages still allow inline scripts.** Next writes each page's data into its HTML as inline scripts:
+27 to 36 of them a page, different on every page and in every build. A nonce needs a render per request, which
+would give up static generation for some 130 pages; Next's hash support (`experimental.sri`) covers script files,
+not these inline ones. Hashing them ourselves would take a step after the build that reads every page, a proxy
+that looks up and sends up to 2 KB of hashes with each of them, and it would break the moment a page is rendered
+again at run time or Cloudflare changes a byte of the HTML. That is a lot of moving parts on the pages that show
+nothing a stranger typed. The room page, which does, has the strict policy, and it is always a full page load
+away from these.
 
 ## Input rules
 
@@ -232,8 +243,8 @@ are in `lib/store.ts` and `lib/keptRooms.ts`, the rate limits in the routes and 
 | Custom deck | 2 to 20 different cards of up to 4 characters |
 | People in a room | 50 |
 | Story queue / round history / chat kept | 100 stories / 50 rounds (and about 48 KB) / 30 messages |
-| Open event streams | 5 per person, 150 per room, 100 per address, 6,000 in total |
-| Live rooms | 2,000 per server, 20 opened from one address |
+| Open event streams | 5 per person, 150 per room, 100 per address, 500 per network, 6,000 in total; 512 KB unread per stream |
+| Live rooms | 2,000 per server, 20 opened from one address, 100 from one network |
 | Kept rooms | 5,000 per server; 30 days, then 180 days after each time the owner comes back; the last 50 results |
 | Request body | under 128 KB |
 
@@ -241,7 +252,7 @@ Rate limits (sliding windows, in memory; "network" is an IPv4 /24 or an IPv6 /48
 
 | Action | Limit |
 |---|---|
-| Create a room | 10 / minute and 60 / hour per address |
+| Create a room | 10 / minute and 60 / hour per address, 30 / minute and 200 / hour per network |
 | Join | 60 / minute per address, 30 / minute per address and room, 40 new seats / hour per address and room |
 | Open an event stream | 120 / minute per address |
 | Read a room (API, room page) | 120 / minute per address, each |
@@ -358,6 +369,10 @@ when memory runs short.
 
 - **One instance only.** Rooms live in the process's memory; two instances side by side would each have their own
   rooms (see [Overview](#overview)). Grow with a bigger server.
+- **Behind a reverse proxy.** The app takes the visitor's address from the last entry of `X-Forwarded-For` (or
+  `X-Real-IP`), never from the socket (`lib/clientIp.ts`). Put it behind a proxy that sets or appends that header
+  (nginx, Caddy, Traefik and the like do), and don't publish the container's port to the internet: reached directly,
+  a client could name any address there and step around every per-address limit.
 - **HTTPS.** In production the room cookie is `Secure`, so over plain HTTP nobody can join a room (except on
   `localhost`). The app also sends HSTS with `includeSubDomains; preload`.
 - **Your domain and your details.** The site's address is `SITE_URL` in [`lib/seo.ts`](../lib/seo.ts); the

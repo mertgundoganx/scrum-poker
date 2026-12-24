@@ -1,4 +1,4 @@
-import { joinRoom, ensureRoomsLoaded, sanitizeRoomForViewer, isParticipant, isBanned, isRoomOwner, isValidUserId, unbanOwner } from '@/lib/store';
+import { joinRoom, ensureRoomsLoaded, sanitizeRoomForViewer, isParticipant, isBanned, seatNeedsCookie, isValidUserId, unbanOwner } from '@/lib/store';
 import { getOrReviveRoom, isOwnerKey, ownerArrived } from '@/lib/keptRooms';
 import { rateLimit, rateLimitAll, rateLimitResponse } from '@/lib/rateLimit';
 import { getClientIp } from '@/lib/clientIp';
@@ -67,10 +67,9 @@ export const POST = roomRoute('join', async (
   // Removed by the host: a new id from the same browser doesn't get back in.
   if (cookieUserId && isBanned(room, cookieUserId)) return roomError('kicked', 'Removed from this room', 403);
 
-  // Prevent identity hijacking: an id already in the room, the host's, or one
-  // that showed the owner key (everyone in the room sees these ids) needs its
-  // room cookie.
-  const isProtectedId = isParticipant(room, userId) || room.creatorId === userId || isRoomOwner(room, userId);
+  // Prevent identity hijacking: an id the room knows (see seatNeedsCookie) needs
+  // its room cookie. A browser that lost the cookie answers with a fresh id.
+  const isProtectedId = seatNeedsCookie(room, userId);
   if (isProtectedId && cookieUserId !== userId) {
     return Response.json({ error: 'This identity is already in use', code: 'identity_in_use' }, { status: 409 });
   }

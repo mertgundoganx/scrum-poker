@@ -35,6 +35,9 @@ describe('mdCell', () => {
     assert.equal(mdCell('a \\| b'), 'a \\\\\\| b');
     assert.equal(mdCell('C:\\temp'), 'C:\\\\temp');
     assert.equal(mdCell('one \n  two'), 'one two');
+    // Text stays text where the table is pasted: no image fetched, no link with another label, no HTML.
+    assert.equal(mdCell('![x](https://evil.example/p.png)'), '!\\[x\\](https://evil.example/p.png)');
+    assert.equal(mdCell('<img src=x> `code`'), '\\<img src=x> \\`code\\`');
   });
 });
 

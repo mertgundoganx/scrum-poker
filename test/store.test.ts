@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, mock, test } from 'node:test';
 import { DECK_CARDS } from '@/lib/deck';
 import { MAX_NAME, MAX_PARTICIPANTS, MAX_QUEUE, MAX_ROOM_NAME, MAX_STORY } from '@/lib/limits';
 import {
-  canOpenStream, canRun, clearVote, connect, createRoom, disconnect, editInQueue, encodeRoomForViewer, isValidUserId,
+  canOpenRoom, canOpenStream, canRun, clearVote, connect, createRoom, disconnect, editInQueue, encodeRoomForViewer, isValidUserId,
   joinRoom, kickUser, liveRoom, lockRoom, moveInQueue, react, removeFromQueue, renameStory, requeueStory, resetRound,
   revealVotes, reviveRoom, revoteRound, roomStatus, sanitizeRoomForViewer, setDeckType, setHost, setItem, setKept,
-  setQueue, setSettings, setSpectator, skipStory, softLeave, submitVote, timerAction, unbanOwner,
+  seatNeedsCookie, setQueue, setSettings, setSpectator, skipStory, softLeave, submitVote, timerAction, unbanOwner,
   type Room,
 } from '@/lib/store';
 
@@ -797,5 +797,91 @@ describe('a kept room opened again', () => {
 
   test('a record without a usable code is not opened', () => {
     assert.equal(reviveRoom(kept('bad code')), false);
+  });
+});
+
+describe('what a security review found', () => {
+  test('a revealed anonymous card stays on the table when its player is removed or leaves', () => {
+    const { id, room, people: [host, a, b] } = roomWith(2);
+    ok(setSettings(id, host, { anonymous: true }));
+    ok(submitVote(id, host, '3'));
+    ok(submitVote(id, a, '13'));
+    ok(submitVote(id, b, '5'));
+    ok(revealVotes(id, host));
+    assert.deepEqual(sanitizeRoomForViewer(room, host).anonymousVotes, ['13', '3', '5']);
+    // Were the card to go with its player, the one that vanished would be theirs.
+    ok(kickUser(id, host, a));
+    assert.deepEqual(sanitizeRoomForViewer(room, host).anonymousVotes, ['13', '3', '5']);
+    disconnect(id, b, ADDRESS);
+    softLeave(id, b);
+    mock.timers.tick(15_000);
+    assert.equal(b in room.participants, false);
+    assert.deepEqual(sanitizeRoomForViewer(room, host).anonymousVotes, ['13', '3', '5']);
+    // The next round starts clean.
+    ok(resetRound(id, host));
+    assert.deepEqual(room.votes, {});
+  });
+
+  test('a card not yet revealed, or revealed under its name, still goes with its player', () => {
+    const { id, room, people: [host, a, b] } = roomWith(2);
+    ok(setSettings(id, host, { anonymous: true }));
+    ok(submitVote(id, a, '13'));
+    ok(kickUser(id, host, a));
+    assert.deepEqual(room.votes, {});
+    ok(setSettings(id, host, { anonymous: false }));
+    ok(submitVote(id, host, '3'));
+    ok(submitVote(id, b, '5'));
+    ok(revealVotes(id, host));
+    ok(kickUser(id, host, b));
+    assert.deepEqual(room.votes, { [host]: '3' });
+  });
+
+  test('a seat that lapsed still needs its cookie: nobody else takes the id', () => {
+    const { id, room, people: [host, guest] } = roomWith(1);
+    const stranger = randomUUID();
+    assert.equal(seatNeedsCookie(room, host), true);
+    assert.equal(seatNeedsCookie(room, guest), true);
+    assert.equal(seatNeedsCookie(room, stranger), false);
+    disconnect(id, guest, ADDRESS);
+    softLeave(id, guest);
+    mock.timers.tick(15_000);
+    assert.equal(guest in room.participants, false);
+    assert.equal(seatNeedsCookie(room, guest), true);
+    assert.equal(seatNeedsCookie(room, stranger), false);
+    // Another room knows nothing of it.
+    assert.equal(seatNeedsCookie(roomWith().room, guest), false);
+  });
+
+  test('a network of addresses opens only so many rooms, each address staying under its own cap', () => {
+    const site = (n: number) => `2001:db8:77:${n.toString(16)}::/64`;
+    let opened = 0;
+    for (let n = 0; n < 10 && canOpenRoom(site(n)); n++) {
+      for (let i = 0; i < 19 && canOpenRoom(site(n)); i++) {
+        createRoom('r', randomUUID(), 'h', '', 'scrum', null, MAX_PARTICIPANTS, undefined, site(n));
+        opened++;
+      }
+    }
+    assert.equal(opened, 100);
+    assert.equal(canOpenRoom(site(99)), false);
+    assert.equal(canOpenRoom('2001:db8:78:1::/64'), true);
+  });
+
+  test('a network of addresses holds only so many streams, each address staying under its own cap', () => {
+    const site = (n: number) => `2001:db8:79:${n.toString(16)}::/64`;
+    let open = 0;
+    for (let n = 0; n < 8; n++) {
+      const { id } = roomWith();
+      for (let p = 0; p < 18; p++) {
+        const person = randomUUID();
+        for (let i = 0; i < 5; i++) {
+          if (!canOpenStream(id, person, site(n))) continue;
+          connect(id, person, site(n));
+          open++;
+        }
+      }
+    }
+    assert.equal(open, 500);
+    assert.equal(canOpenStream(roomWith().id, randomUUID(), site(50)), false);
+    assert.equal(canOpenStream(roomWith().id, randomUUID(), '2001:db8:7a:1::/64'), true);
   });
 });
