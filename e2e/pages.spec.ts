@@ -494,4 +494,23 @@ test.describe('the rest of the site', () => {
     expect((await request.get('/opengraph-image')).headers()['content-type']).toContain('image/png');
     expect((await request.get('/blog/opengraph-image')).headers()['content-type']).toContain('image/png');
   });
+
+  test('each language has its own web app manifest, linked from its pages', async ({ page, request }) => {
+    const english = await (await request.get('/manifest.webmanifest')).json();
+    expect(english).toMatchObject({ id: '/', start_url: '/', lang: 'en', dir: 'ltr' });
+    for (const [lang, dir] of [['tr', 'ltr'], ['ar', 'rtl']] as const) {
+      const res = await request.get(`/${lang}/manifest.webmanifest`);
+      expect(res.headers()['content-type']).toContain('application/manifest+json');
+      expect(res.headers()['x-robots-tag']).toBe('noindex');
+      const manifest = await res.json();
+      expect(manifest).toMatchObject({ id: `/${lang}`, start_url: `/${lang}`, scope: '/', lang, dir });
+      expect(manifest.name).not.toBe(english.name);
+      await page.goto(`/${lang}/guide`);
+      await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', `/${lang}/manifest.webmanifest`);
+      expect(await page.locator('link[rel="manifest"]').count()).toBe(1);
+    }
+    await page.goto('/guide');
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
+    expect((await request.get('/xx/manifest.webmanifest')).status()).toBe(404);
+  });
 });

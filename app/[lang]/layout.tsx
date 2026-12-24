@@ -10,7 +10,10 @@ import { routeLocale, type LangParams } from '@/app/routeLocale';
  * Each language is built ahead of time; any other first segment is a 404.
  */
 
-export const metadata: Metadata = ROOT_METADATA;
+/** The shared metadata, with this language's web app manifest in place of the English one. */
+export async function generateMetadata({ params }: LangParams): Promise<Metadata> {
+  return { ...ROOT_METADATA, manifest: `/${await routeLocale(params)}/manifest.webmanifest` };
+}
 export const viewport: Viewport = VIEWPORT;
 
 export const dynamicParams = false;
