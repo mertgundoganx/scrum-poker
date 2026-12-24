@@ -14,7 +14,7 @@ Kept current so the work can be picked up from here.
 |---|---|
 | 0. Read and measure | done |
 | 1. Dependencies | done |
-| 2. Architecture and unit tests | in progress |
+| 2. Architecture and unit tests | done |
 | 3. Design and experience | |
 | 4. Performance | |
 | 5. Security | |
@@ -154,3 +154,22 @@ Ordered by effect for the effort. The numbered claims of the brief are marked *c
     two numbers it is the larger card (5 and 8 give 8).
   - A lock request after a reveal that followed a countdown answers with the room, not `round_changed`: the room is
     still marked locked. Harmless (nothing changes), but not what the error table says.
+- **Stage 2, the room page split.** `RoomClient.tsx` was one component of 3,543 lines holding about a hundred
+  pieces of state. Why a split and not smaller fixes: every change to one part of the room meant reading all of it,
+  and nothing in it could be tested or measured alone. It is now 380 lines (the round and the layout), beside
+  `useRoomSession.ts` (joining, the stream, sending actions: 580 lines) and a file per part of the screen; the
+  longest component is `StoryPanel.tsx` at 396. The list is in ARCHITECTURE.md, "Front end".
+
+  How behaviour was kept: the code was moved by line range with a script, not retyped; only the wrappers (props,
+  imports) are new. State moved down only where one part alone used it (the queue's drafts, the history's
+  switches, the chat's input). No test was changed for it: 221 unit, 145 browser and 151 layout tests pass, the
+  two-person tour shows no console error, and the React Compiler still optimizes everything (117 components and
+  hooks, none skipped).
+
+  Differences worth knowing:
+  - If a room is reported gone and then comes back on the same stream, the queue's unsent text and the chat's
+    unsent message are now lost with the screen they were in (they used to live above it). The stream is not
+    reopened once a room is gone, so this was not reachable in testing.
+  - The room's JavaScript grew: 254,250 → 261,828 bytes gzipped, of which about 2,000 came with Next 16.5 (every
+    page grew by that) and the rest with the split (more components, each with its own memo cache). Stage 4 has
+    to bring it under the baseline.

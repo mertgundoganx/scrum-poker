@@ -50,7 +50,7 @@ test('someone removed by the host stays out after a reload', async ({ browser })
 test('the idle cookie refresh is accepted', async ({ browser }) => {
   const host = await newPerson(browser);
   const code = await createRoom(host.page, { name: 'Idle', room: 'Refresh' });
-  // What RoomClient sends every 30 minutes.
+  // What the room page sends every 30 minutes (useRoomSession).
   const status = await host.page.evaluate(async c => (await fetch(`/api/rooms/${c}/refresh`, {
     method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}',
   })).status, code);

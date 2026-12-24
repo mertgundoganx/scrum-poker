@@ -254,8 +254,18 @@ Rate limits (sliding windows, in memory; "network" is an IPv4 /24 or an IPv6 /48
 
 ## Front end
 
-- **App Router, mostly static.** `app/(en)/room/[id]/RoomClient.tsx` is the one large client component; it joins,
-  opens the event stream, and renders the room.
+- **App Router, mostly static.** The room is the one large client page, in `app/(en)/room/[id]/`, split by what
+  each part is for:
+  - `useRoomSession.ts`: this browser's place in the room. Joining (and joining again after a long absence), the
+    event stream and its reconnects, the page lifecycle, and `roomAction`, the one way actions are sent.
+  - `RoomClient.tsx`: the round itself (our vote, the countdown, the final estimate), the popovers that close one
+    another, and the layout.
+  - One component per part of the screen, each with the state only it needs: `JoinScreens`, `RoomHeader` (invite
+    link, deck, More menu), `StoryPanel` (story and queue, import), `Seats` (the table), `RoundResult`,
+    `RoundActions`, `Hand`, `SessionPanel` (figures and history, export), `ChatPanel`, `SharedTimer`, `Reactions`.
+  - Small hooks: `useRoomShortcuts`, `useRoomSounds`, `useTabTitle`.
+  - What needs no React is in `lib/room/` (statistics, export, name tags), with unit tests; what touches the
+    browser (storage, clipboard, fetch) in `browser.ts`.
 - **React Compiler** memoizes components automatically (`reactCompiler` in `next.config.ts`):
   keep render functions pure, put helpers outside components, and use `useEffectEvent` for effects that need the
   latest props. `pnpm check:compiler` fails when the compiler has to skip a component.
@@ -362,7 +372,7 @@ when memory runs short.
 ```
 app/
   (en)/                     English pages (no prefix) and the room: root layout, thin page files
-  (en)/room/[id]/           The room page (RoomClient.tsx, RoomMoreMenu.tsx, ShortcutsDialog.tsx, roomText.ts)
+  (en)/room/[id]/           The room page: RoomClient.tsx, useRoomSession.ts and a file per part of the screen (see Front end)
   [lang]/                   The same pages in the other languages (/tr, /de/guide, …): root layout, page files
   api/rooms/                Room API: create, and one folder per action (vote, reveal, join, events, …)
   api/health/               Health check for the deploy
