@@ -9,5 +9,6 @@ export const LANDING_PAGES = {
   cards: { path: '/planning-poker-cards', published: '2026-09-20', modified: '2026-12-24' },
   print: { path: '/printable-planning-poker-cards', published: '2026-12-24', modified: '2026-12-24' },
   velocity: { path: '/sprint-velocity-calculator', published: '2026-12-24', modified: '2026-12-24' },
+  capacity: { path: '/sprint-capacity-calculator', published: '2026-12-24', modified: '2026-12-24' },
   jira: { path: '/jira-planning-poker', published: '2026-12-24', modified: '2026-12-24' },
 } as const;

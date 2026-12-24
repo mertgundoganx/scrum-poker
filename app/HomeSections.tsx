@@ -68,6 +68,7 @@ export function HomeSections({ locale }: { locale: Locale }) {
     { href: localizedPath(locale, '/planning-poker-cards'), title: t.homeLinkCardsTitle, desc: t.homeLinkCardsDesc },
     { href: localizedPath(locale, '/printable-planning-poker-cards'), title: t.homeLinkPrintTitle, desc: t.homeLinkPrintDesc },
     { href: localizedPath(locale, '/sprint-velocity-calculator'), title: t.homeLinkVelocityTitle, desc: t.homeLinkVelocityDesc },
+    { href: localizedPath(locale, '/sprint-capacity-calculator'), title: t.homeLinkCapacityTitle, desc: t.homeLinkCapacityDesc },
     { href: localizedPath(locale, '/jira-planning-poker'), title: t.homeLinkJiraTitle, desc: t.homeLinkJiraDesc },
     { href: localizedPath(locale, '/blog'), title: t.homeLinkBlogTitle, desc: t.homeLinkBlogDesc },
     { href: localizedPath(locale, '/demo'), title: t.homeLinkDemoTitle, desc: t.homeLinkDemoDesc },

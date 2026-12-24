@@ -262,6 +262,8 @@ const ar: Translations = {
   homeLinkPrintDesc: 'اطبع مجموعة بطاقات على ورق A4 أو Letter، أو احفظها بتنسيق PDF.',
   homeLinkVelocityTitle: 'حاسبة السرعة',
   homeLinkVelocityDesc: 'متوسط السرعة ومداها وتوقّع لعدد السبرنتات انطلاقًا من سبرنتاتك الأخيرة.',
+  homeLinkCapacityTitle: 'حاسبة السعة',
+  homeLinkCapacityDesc: 'أيام العمل المتاحة في السبرنت القادم بعد طرح الغياب واحتساب معامل التركيز، والنقاط التي تخطط لها.',
   homeLinkJiraTitle: 'بلانينغ بوكر لـ Jira',
   homeLinkJiraDesc: 'قدّر مهام Jira بتصدير ملف CSV واستيراده. دون أي إضافة.',
   homeLinkDemoTitle: 'عرض مباشر',

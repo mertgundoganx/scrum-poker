@@ -75,6 +75,7 @@ const zh: LandingContent = {
     { href: '/blog/sprint-planning-checklist', label: '冲刺规划检查清单' },
     { href: '/fibonacci-planning-poker', label: '斐波那契计划扑克' },
     { href: '/jira-planning-poker', label: '为 Jira 工单做计划扑克' },
+    { href: '/sprint-capacity-calculator', label: '冲刺产能计算器' },
   ],
   velocity: {
     sprints: '最近几个冲刺完成的点数',

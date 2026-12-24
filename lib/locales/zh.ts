@@ -256,6 +256,8 @@ const zh: Translations = {
   homeLinkPrintDesc: '用 A4 或 Letter 纸打印一副牌组，或另存为 PDF。',
   homeLinkVelocityTitle: '速度计算器',
   homeLinkVelocityDesc: '根据最近几个冲刺，算出平均速度、波动范围和冲刺预测。',
+  homeLinkCapacityTitle: '产能计算器',
+  homeLinkCapacityDesc: '扣除请假并乘以专注系数后，下一个冲刺有多少人天，以及适合规划多少点。',
   homeLinkJiraTitle: 'Jira 计划扑克',
   homeLinkJiraDesc: '通过 CSV 导出和导入来估算 Jira 工单，无需插件。',
   homeLinkDemoTitle: '在线演示',

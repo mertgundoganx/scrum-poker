@@ -259,6 +259,8 @@ const en = {
   homeLinkPrintDesc: 'Print a deck on A4 or Letter, or save it as a PDF.',
   homeLinkVelocityTitle: 'Velocity Calculator',
   homeLinkVelocityDesc: 'Average velocity, its range and a sprint forecast from your last sprints.',
+  homeLinkCapacityTitle: 'Capacity Calculator',
+  homeLinkCapacityDesc: 'Person-days for the next sprint after days off and focus factor, and the points to plan for.',
   homeLinkJiraTitle: 'Planning Poker for Jira',
   homeLinkJiraDesc: 'Estimate Jira issues through a CSV export and import. No plugin.',
   homeLinkDemoTitle: 'Live Demo',

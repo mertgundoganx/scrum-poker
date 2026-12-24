@@ -67,6 +67,10 @@ const en: SiteMeta = {
       title: 'Sprint Velocity Calculator',
       description: 'Free sprint velocity calculator: enter the story points of your last sprints and get the average, the range and a forecast of sprints left for your backlog.',
     },
+    capacity: {
+      title: 'Sprint Capacity Calculator',
+      description: 'Free sprint capacity calculator: enter team size, sprint length, days off and focus factor to get your person-days and the story points to plan for.',
+    },
     jira: {
       title: 'Planning Poker for Jira, No Plugin',
       description: 'Estimate Jira issues with free planning poker: export a CSV from Jira, vote together, and take the story points back. No Marketplace app, no Jira access.',

@@ -75,6 +75,7 @@ const fr: LandingContent = {
     { href: '/blog/sprint-planning-checklist', label: 'Checklist de planification de sprint' },
     { href: '/fibonacci-planning-poker', label: 'Planning poker Fibonacci' },
     { href: '/jira-planning-poker', label: 'Planning poker pour les tickets Jira' },
+    { href: '/sprint-capacity-calculator', label: 'Calculateur de capacité de sprint' },
   ],
   velocity: {
     sprints: 'Points terminés lors de vos derniers sprints',

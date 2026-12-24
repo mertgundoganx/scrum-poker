@@ -75,6 +75,7 @@ const ar: LandingContent = {
     { href: '/blog/sprint-planning-checklist', label: 'قائمة تحقق لتخطيط السبرنت' },
     { href: '/fibonacci-planning-poker', label: 'بلانينغ بوكر بمتتالية فيبوناتشي' },
     { href: '/jira-planning-poker', label: 'بلانينغ بوكر لمهام Jira' },
+    { href: '/sprint-capacity-calculator', label: 'حاسبة سعة السبرنت' },
   ],
   velocity: {
     sprints: 'النقاط المنجزة في سبرنتاتك الأخيرة',

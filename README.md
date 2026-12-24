@@ -35,7 +35,8 @@ change to the room over Server-Sent Events, and copies it to Redis.
   any device
 - **7 languages**: English, Türkçe, Deutsch, Français, Italiano, العربية (right to left) and 中文
 - **Tools beside the room**: [printable cards](https://www.scrumpokerplay.com/printable-planning-poker-cards)
-  for any deck, a [sprint velocity calculator](https://www.scrumpokerplay.com/sprint-velocity-calculator), and
+  for any deck, a [sprint velocity calculator](https://www.scrumpokerplay.com/sprint-velocity-calculator), a
+  [sprint capacity calculator](https://www.scrumpokerplay.com/sprint-capacity-calculator), and
   a [guide for Jira issues](https://www.scrumpokerplay.com/jira-planning-poker)
 - **Light and dark theme**, keyboard shortcuts, accessibility checked with axe (WCAG 2.1 AA), installable as an
   app
@@ -122,7 +123,7 @@ What to know before you run it:
 app/(en)/          English pages and the room (/room/<code>)
 app/[lang]/        The same pages in the other six languages (/tr, /de/guide, …)
 app/api/rooms/     The room API
-app/tools/         The tools inside content pages (printable cards, velocity calculator)
+app/tools/         The tools inside content pages (printable cards, velocity and capacity calculators)
 lib/               Room state (store.ts), kept rooms, limits, security checks, translations
 test/              Unit tests of lib/
 proxy.ts           Guards in front of the API, and the room page's Content-Security-Policy

@@ -51,6 +51,10 @@ const de: SiteMeta = {
       title: 'Sprint-Velocity-Rechner',
       description: 'Kostenloser Sprint-Velocity-Rechner: Story Points der letzten Sprints eingeben, Durchschnitt, Spanne und Prognose der verbleibenden Sprints fürs Backlog erhalten.',
     },
+    capacity: {
+      title: 'Sprint-Kapazitätsrechner',
+      description: 'Kostenloser Sprint-Kapazitätsrechner: Teamgröße, Sprint-Länge, Abwesenheitstage und Fokusfaktor eingeben, Personentage und Story Points für die Planung erhalten.',
+    },
     jira: {
       title: 'Planning Poker für Jira, ohne Plugin',
       description: 'Jira-Issues kostenlos mit Planning Poker schätzen: CSV aus Jira exportieren, gemeinsam abstimmen, Story Points mitnehmen. Ohne Marketplace-App und Jira-Zugriff.',

@@ -76,6 +76,35 @@ export interface VelocityLabels {
   caveat: string;
 }
 
+/** The capacity calculator's own text (app/tools/CapacityCalculator.tsx). */
+export interface CapacityLabels {
+  /** The fields: team size, working days in the sprint, days off (with a hint), focus factor in percent (with a hint). */
+  people: string;
+  days: string;
+  daysOff: string;
+  daysOffHint: string;
+  focus: string;
+  focusHint: string;
+  /** Optional fields: the average velocity, and the person-days of the sprints it comes from (with a hint). */
+  velocity: string;
+  usual: string;
+  usualHint: string;
+  /** Shown until there is a team size and a sprint length. */
+  empty: string;
+  resultTitle: string;
+  /** People × days − days off. */
+  available: string;
+  /** "For sprint work, at {focus}": the available days times the focus factor ({focus} is "70%"). */
+  focused: string;
+  /** The unit after a number of person-days, per plural form of that number (no {count}). */
+  personDays: Plural;
+  /** The points a past velocity suggests for this sprint, and the unit after their number (no {count}). */
+  suggested: string;
+  points: Plural;
+  /** Under the suggestion: what it is and is not. */
+  caveat: string;
+}
+
 export interface LandingContent {
   /** Current page in the breadcrumb. */
   breadcrumb: string;
@@ -91,4 +120,5 @@ export interface LandingContent {
   /** The text of the page's tool, on the pages that have one (shown after the opening section). */
   printCards?: PrintCardsLabels;
   velocity?: VelocityLabels;
+  capacity?: CapacityLabels;
 }
