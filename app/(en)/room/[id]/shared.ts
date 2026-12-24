@@ -5,7 +5,7 @@
 import type { MenuSettings } from './RoomMoreMenu';
 
 /** Settings of a room from before a setting existed. */
-export const DEFAULT_SETTINGS: MenuSettings = { autoReveal: false, anonymous: false, hostRuns: false, closed: false, reactions: true, issueUrl: '' };
+export const DEFAULT_SETTINGS: MenuSettings = { autoReveal: false, anonymous: false, hostRuns: false, closed: false, reactions: true, issueUrl: '', cardBack: 'classic' };
 
 // Typed card values wait this long for another key ("1" then "3" is 13).
 export const KEY_BUFFER_MS = 600;

@@ -2,25 +2,30 @@
 
 import { cardValue } from '@/lib/deck';
 import { TSHIRT_ORDER, formatNum, type RoundStats, type RoundView } from '@/lib/room/stats';
+import type { RoundComparison } from '@/lib/room/insights';
+import { plural } from '@/lib/i18n';
 import { useLanguage } from '@/app/LanguageProvider';
 import { IconTarget, IconEye } from '@/app/icons';
 import { Pip, CardIndex, BURST, CardFace } from './cards';
 import { ZH_TRACKING } from './styles';
 
 /** The revealed round: the headline estimate as a card, how the votes fell, and the final estimate the team settles on. */
-export function RoundResult({ view, stats, flipStep, roundKey, shownFinals, chosenFinal, setFinalPick, setFinalMoreRound }: {
+export function RoundResult({ view, stats, flipStep, roundKey, comparison, shownFinals, chosenFinal, setFinalPick, setFinalMoreRound }: {
   view: RoundView;
   stats: RoundStats;
   flipStep: number;
   /** Identifies the round on screen. */
   roundKey: string;
+  /** This vote against the one before it on the same story, after a re-vote. */
+  comparison: RoundComparison | null;
   /** The cards offered as the final estimate, and the one shown as picked. */
   shownFinals: string[];
   chosenFinal: string | null;
   setFinalPick: (pick: { round: string; value: string }) => void;
   setFinalMoreRound: (round: string) => void;
 }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
+  const range = (r: { low: string; high: string }) => (r.low === r.high ? r.low : `${r.low} – ${r.high}`);
   const { deckType, participants, isConsensus, anonymous, voteRecord, heroValue, finalOptions, deckFinals, canRun } = view;
   return (
     <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 animate-slide-up">
@@ -74,6 +79,17 @@ export function RoundResult({ view, stats, flipStep, roundKey, shownFinals, chos
           </div>
         );
       })()}
+      {/* After a re-vote: did the discussion bring the team together? */}
+      {comparison && (
+        <p data-round-comparison={comparison.trend} className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-slate-600 dark:text-slate-300">
+          <span className={`font-semibold ${comparison.trend === 'closer' ? 'text-emerald-700 dark:text-emerald-400' : comparison.trend === 'wider' ? 'text-amber-700 dark:text-amber-400' : 'text-slate-700 dark:text-slate-200'}`}>
+            {comparison.trend === 'closer' ? t.compareCloser : comparison.trend === 'wider' ? t.compareWider : t.compareSame}
+          </span>
+          <span className="whitespace-nowrap tabular-nums">{t.compareBefore}: <bdi dir="ltr" className="font-semibold">{range(comparison.before)}</bdi></span>
+          <span className="whitespace-nowrap tabular-nums">{t.compareNow}: <bdi dir="ltr" className="font-semibold">{range(comparison.after)}</bdi></span>
+          {comparison.changed !== null && comparison.changed > 0 && <span>{plural(t.compareChanged, comparison.changed, locale)}</span>}
+        </p>
+      )}
       {/* Vote distribution — identical layout for every deck type */}
       {(() => {
         const freq: Record<string, number> = {};

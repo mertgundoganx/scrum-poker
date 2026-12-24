@@ -33,7 +33,8 @@ function stored(changes: Record<string, unknown> = {}): Record<string, unknown> 
     timerAccumMs: 1_000,
     timerLimitMs: 120_000,
     banned: [],
-    settings: { autoReveal: true, anonymous: false, hostRuns: false, closed: false, reactions: true, issueUrl: 'https://example.com/browse/{key}' },
+    settings: { autoReveal: true, anonymous: false, hostRuns: false, closed: false, reactions: true, issueUrl: 'https://example.com/browse/{key}', cardBack: 'navy' },
+    itemSince: NOW - 45_000,
     kept: true,
     owners: [HOST],
     version: 17,
@@ -195,8 +196,8 @@ describe('cleanRestoredRoom', () => {
     });
     assert.equal(room.revealed, false);
     assert.equal(room.locked, false);
-    assert.deepEqual(room.settings, { autoReveal: false, anonymous: false, hostRuns: false, closed: false, reactions: true, issueUrl: '' });
-    assert.deepEqual(clean({ settings: null }).settings, { autoReveal: false, anonymous: false, hostRuns: false, closed: false, reactions: true, issueUrl: '' });
+    assert.deepEqual(room.settings, { autoReveal: false, anonymous: false, hostRuns: false, closed: false, reactions: true, issueUrl: '', cardBack: 'classic' });
+    assert.deepEqual(clean({ settings: null }).settings, { autoReveal: false, anonymous: false, hostRuns: false, closed: false, reactions: true, issueUrl: '', cardBack: 'classic' });
     assert.equal(clean({ settings: { reactions: false } }).settings.reactions, false);
   });
 

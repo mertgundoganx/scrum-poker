@@ -1,17 +1,17 @@
 {
   "/": {
     "htmlGzip": 25000,
-    "cssGzip": 21000,
+    "cssGzip": 21500,
     "jsGzip": 175500
   },
   "/tr": {
-    "htmlGzip": 25500,
-    "cssGzip": 21000,
+    "htmlGzip": 26000,
+    "cssGzip": 21500,
     "jsGzip": 175500
   },
   "/ar": {
-    "htmlGzip": 27000,
-    "cssGzip": 21000,
+    "htmlGzip": 27500,
+    "cssGzip": 21500,
     "jsGzip": 175500
   },
   "/guide": {
@@ -26,7 +26,7 @@
   },
   "/demo": {
     "htmlGzip": 14500,
-    "cssGzip": 21000,
+    "cssGzip": 21500,
     "jsGzip": 167500
   },
   "/pricing": {
@@ -35,8 +35,8 @@
     "jsGzip": 158500
   },
   "/room/<code>": {
-    "htmlGzip": 13000,
-    "cssGzip": 21000,
-    "jsGzip": 220500
+    "htmlGzip": 14000,
+    "cssGzip": 21500,
+    "jsGzip": 222000
   }
 }

@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { nameSkeleton } from '@/lib/confusables';
 import { roundView, sessionStats } from '@/lib/room/stats';
+import { compareRounds, referenceStories } from '@/lib/room/insights';
 import { ownerKeyFor, rememberOwnedRoom, forgetOwnedRoom } from '@/lib/ownedRooms';
 import { useLanguage } from '@/app/LanguageProvider';
 import { IconCoffee, IconLayers, IconUsers, IconBell } from '@/app/icons';
@@ -14,7 +15,7 @@ import { useFocusTrap } from '@/app/useFocusTrap';
 import { IconAlert } from './roomIcons';
 import { Pip } from './cards';
 import { OUTLINE_BTN, ZH_EYEBROWS } from './styles';
-import { readSetting, storeSetting } from './browser';
+import { readSetting, storeSetting, enterFullscreen, leaveFullscreen } from './browser';
 import { type ReactionLayerHandle, ReactionLayer } from './Reactions';
 import { SharedTimer } from './SharedTimer';
 import { DEFAULT_SETTINGS } from './shared';
@@ -37,6 +38,7 @@ const SettingsModal = dynamic(() => import('./SettingsModal').then(m => m.Settin
 const ChatPanel = dynamic(() => import('./ChatPanel').then(m => m.ChatPanel));
 const Dashboard = dynamic(() => import('./SessionPanel').then(m => m.Dashboard));
 const History = dynamic(() => import('./SessionPanel').then(m => m.History));
+const ReferenceStories = dynamic(() => import('./ReferenceStories').then(m => m.ReferenceStories));
 const ShortcutsDialog = dynamic(() => import('./ShortcutsDialog').then(m => m.ShortcutsDialog));
 const ConfirmDialog = dynamic(() => import('@/app/ConfirmDialog').then(m => m.ConfirmDialog));
 
@@ -88,6 +90,25 @@ export default function RoomClient({ roomId, roomName }: {
   const [finalMoreRound, setFinalMoreRound] = useState<string | null>(null);
   const [showTimerMenu, setShowTimerMenu] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  // The presentation view, for a shared screen or the meeting room's TV: the table and the result, larger, without our hand.
+  const [presenting, setPresenting] = useState(false);
+  function present() {
+    setPresenting(true);
+    setChatOpen(false);
+    chatOpenRef.current = false;
+    enterFullscreen();
+  }
+  function stopPresenting() {
+    setPresenting(false);
+    leaveFullscreen();
+  }
+  // Leaving full screen (Escape) leaves the view too.
+  useEffect(() => {
+    if (!presenting) return;
+    function onChange() { if (!document.fullscreenElement) setPresenting(false); }
+    document.addEventListener('fullscreenchange', onChange);
+    return () => document.removeEventListener('fullscreenchange', onChange);
+  }, [presenting]);
   const chatButtonRef = useRef<HTMLButtonElement | null>(null);
 
   async function vote(card: string) {
@@ -168,6 +189,13 @@ export default function RoomClient({ roomId, roomName }: {
 
   // Memoized derived values — avoid re-computing on unrelated state changes
   const derived = useMemo(() => (room && user ? roundView(room, user.id) : null), [room, user]);
+
+  // Earlier stories by their estimate, to compare the one on the table with.
+  const references = room && derived ? referenceStories(room.history, derived.cards) : null;
+  // After a re-vote: this vote against the one before.
+  const comparison = room?.revealed && room.previous && derived
+    ? compareRounds(room.previous, derived.voteRecord, derived.cards, derived.anonymous)
+    : null;
 
   useChimes(room, derived, soundOnRef);
 
@@ -254,7 +282,7 @@ export default function RoomClient({ roomId, roomName }: {
         </div>
       )}
 
-      <div className={`min-h-screen flex flex-col ${ZH_EYEBROWS} ${shake ? 'animate-shake' : ''}`}>
+      <div data-card-back={settings.cardBack} data-present={presenting || undefined} className={`min-h-screen flex flex-col ${ZH_EYEBROWS} ${shake ? 'animate-shake' : ''}`}>
         {/* The bar and what the room has to say stay in view while the page scrolls (a lost connection
             mustn't go unseen halfway down a full table). Above the chat panel and the room's own
             popovers: the bar's menus (More is a tall one) open over them. */}
@@ -262,7 +290,7 @@ export default function RoomClient({ roomId, roomName }: {
           <RoomHeader roomId={roomId} room={room} user={user} view={derived} settings={settings}
             chatOpen={chatOpen} unreadChat={unreadChat} chatButtonRef={chatButtonRef} toggleChat={toggleChat}
             soundOn={soundOn} toggleSound={toggleSound} toggleKept={toggleKept}
-            onOpenProfile={() => setShowSettings(true)} onShowShortcuts={() => setShowShortcuts(true)} onMenuOpen={closePopovers}
+            onOpenProfile={() => setShowSettings(true)} onShowShortcuts={() => setShowShortcuts(true)} onPresent={present} onMenuOpen={closePopovers}
             roomAction={roomAction} flashActionError={flashActionError} reportRefusal={reportRefusal} notSaved={notSaved} />
 
           {sseStatus === 'reconnecting' && (
@@ -286,9 +314,9 @@ export default function RoomClient({ roomId, roomName }: {
         {/* With the chat open on wide screens the column moves aside, so the panel covers no results */}
         <main className={`flex-1 w-full px-3 py-4 ${chatOpen ? 'lg:pe-[19.5rem]' : ''}`}>
 
-          <div className="max-w-4xl mx-auto space-y-3">
+          <div className="pc-stage max-w-4xl mx-auto space-y-3">
 
-            <StoryPanel room={room} canRun={canRun} issueUrl={settings.issueUrl}
+            <StoryPanel room={room} canRun={canRun} canVote={!isMeSpectator} cards={cards} issueUrl={settings.issueUrl}
               roomAction={roomAction} notSaved={notSaved} quietIfStale={quietIfStale} flashActionError={flashActionError}
               // Shared timer: how long this story has been discussed, or a countdown
               timer={
@@ -309,7 +337,7 @@ export default function RoomClient({ roomId, roomName }: {
               } />
 
             {/* First visit: how a round works, in one line */}
-            {showHint && (
+            {showHint && !presenting && (
               <div role="note" className="flex items-center gap-3 rounded-xl px-4 py-2.5 bg-accent-50/70 dark:bg-accent-500/10 border border-accent-100 dark:border-accent-500/25 text-sm text-slate-700 dark:text-slate-200 animate-pop-in">
                 <Pip className="shrink-0 w-3 h-3.5 text-accent-500 dark:text-accent-400" />
                 <span className="flex-1">{t.roomHint}</span>
@@ -345,7 +373,7 @@ export default function RoomClient({ roomId, roomName }: {
                     reactPicker={reactPicker} setReactPicker={setReactPicker} setShowTimerMenu={setShowTimerMenu} reactRef={reactRef} react={react}
                     roomAction={roomAction} />
                   {stats && (
-                    <RoundResult view={derived} stats={stats} flipStep={flipStep} roundKey={roundKey}
+                    <RoundResult view={derived} stats={stats} flipStep={flipStep} roundKey={roundKey} comparison={comparison}
                       shownFinals={shownFinals} chosenFinal={chosenFinal} setFinalPick={setFinalPick} setFinalMoreRound={setFinalMoreRound} />
                   )}
                   {/* Reactions in flight, over the seats and the table */}
@@ -370,19 +398,30 @@ export default function RoomClient({ roomId, roomName }: {
                   </div>
                 )}
 
-                {!room.revealed && !isMeSpectator && (
-                  <Hand room={room} cards={cards} effectiveVote={effectiveVote} countdown={countdown} vote={vote} unvote={unvote} />
+                {!room.revealed && !isMeSpectator && !presenting && (
+                  <Hand room={room} cards={cards} effectiveVote={effectiveVote} countdown={countdown} vote={vote} unvote={unvote}>
+                    {references && room.history.length > 0 && (
+                      <ReferenceStories references={references} cards={cards} picked={effectiveVote} issueUrl={settings.issueUrl} />
+                    )}
+                  </Hand>
                 )}
               </div>
 
               {/* The session so far */}
-              <div className="space-y-3 min-w-0">
+              <div className={`space-y-3 min-w-0 ${presenting ? 'hidden' : ''}`}>
                 {dashboard && <Dashboard dashboard={dashboard} history={room.history} />}
                 {room.history.length > 0 && <History room={room} canRun={canRun} issueUrl={settings.issueUrl} roomAction={roomAction} onKeep={derived.isCreator && !room.kept ? toggleKept : undefined} />}
               </div>
             </div>
           </div>
         </main>
+
+        {presenting && (
+          <button type="button" onClick={stopPresenting}
+            className="fixed z-[56] bottom-[calc(env(safe-area-inset-bottom)+1rem)] end-4 h-10 px-3.5 rounded-lg glass-strong text-sm font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-slate-50">
+            {t.presentExit}
+          </button>
+        )}
 
         {chatUsed && <ChatPanel open={chatOpen} chatMessages={chatMessages} participants={room.participants} user={user}
           onEscape={closeChat} onHide={hideChat} roomAction={roomAction} notSaved={notSaved} />}

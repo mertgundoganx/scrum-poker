@@ -107,6 +107,12 @@ const nextConfig: NextConfig = {
         destination: "/:path+",
         permanent: true,
       },
+      // A link that sets a new room up (lib/roomLink.ts): the home page reads its query.
+      {
+        source: "/new",
+        destination: "/",
+        permanent: false,
+      },
       // There are no accounts any more: bookmarked sign-in pages and old
       // e-mail links land on the home page.
       {

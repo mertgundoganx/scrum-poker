@@ -9,6 +9,7 @@ import {
 } from '@/app/ContentPage';
 import { InlineMarkup } from '@/app/InlineMarkup';
 import type { LandingBlock, LandingContent } from '@/app/landingTypes';
+import { CapacityCalculator } from '@/app/tools/CapacityCalculator';
 import { PrintableCards } from '@/app/tools/PrintableCards';
 import { VelocityCalculator } from '@/app/tools/VelocityCalculator';
 import { localizedPath } from '@/lib/localePath';
@@ -91,6 +92,7 @@ export function LandingBody({ c, locale, trail }: {
               {/* The page's tool comes right after its opening words. */}
               {i === 0 && c.printCards && <PrintableCards labels={c.printCards} />}
               {i === 0 && c.velocity && <VelocityCalculator labels={c.velocity} locale={locale} />}
+              {i === 0 && c.capacity && <CapacityCalculator labels={c.capacity} locale={locale} />}
             </Fragment>
           ))}
 

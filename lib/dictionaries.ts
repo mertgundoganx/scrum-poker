@@ -35,7 +35,7 @@ const CHROME_KEYS = [
   'guideLink', 'demoLink', 'btnCreate', 'heroSub', 'footerProduct', 'footerSource', 'footerLegal',
   'footerPrivacy', 'footerTerms', 'footerContact', 'footerDeployed', 'footerMonitored', 'footerEstimation',
   'homeLinkFibTitle', 'homeLinkTshirtTitle', 'homeLinkCardsTitle',
-  'homeLinkPrintTitle', 'homeLinkVelocityTitle', 'homeLinkJiraTitle',
+  'homeLinkPrintTitle', 'homeLinkVelocityTitle', 'homeLinkCapacityTitle', 'homeLinkJiraTitle',
   'language', 'themeDark', 'themeToDark', 'themeToLight',
   'notFoundTitle', 'notFoundSub', 'btnBackHome',
   'errorTitle', 'errorSub', 'btnRetry', 'btnHomePage',

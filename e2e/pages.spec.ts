@@ -280,7 +280,7 @@ test.describe('search engines', () => {
 
   test('the footer links the landing pages and credits the tools that deploy and watch the site', async ({ request }) => {
     const html = await (await request.get('/fr/blog')).text();
-    for (const path of ['/fr/fibonacci-planning-poker', '/fr/t-shirt-sizing', '/fr/planning-poker-cards', '/fr/printable-planning-poker-cards', '/fr/sprint-velocity-calculator', '/fr/jira-planning-poker']) {
+    for (const path of ['/fr/fibonacci-planning-poker', '/fr/t-shirt-sizing', '/fr/planning-poker-cards', '/fr/printable-planning-poker-cards', '/fr/sprint-velocity-calculator', '/fr/sprint-capacity-calculator', '/fr/jira-planning-poker']) {
       expect(html, path).toContain(`href="${path}"`);
     }
     // The maker's own projects: plain credits, not sponsored links.
@@ -319,6 +319,44 @@ test.describe('tools in a page', () => {
     await page.locator('main input').first().fill('20');
     await page.locator('main input').nth(1).fill('40');
     // Two sprints is its own word form in Arabic: no "{count}" left unfilled, in any form.
+    await expect(page.getByRole('main').getByRole('status')).not.toContainText('{');
+  });
+
+  test('the capacity calculator works out person-days and the points to plan for in the page, sending nothing', async ({ page }) => {
+    await page.goto('/sprint-capacity-calculator');
+    const sent: string[] = [];
+    page.on('request', r => { if (r.url().includes('/api/')) sent.push(r.url()); });
+    const result = page.getByRole('main').getByRole('status');
+    await expect(result).toHaveAttribute('aria-live', 'polite');
+    await expect(result).toContainText('Enter the team size and the working days');
+    await page.getByLabel('Team members').fill('6');
+    await page.getByLabel('Working days in the sprint').fill('10');
+    await expect(page.getByLabel('Focus factor (%)')).toHaveValue('70');
+    await expect(result).toContainText('Available60 person-days');
+    await expect(result).toContainText('For sprint work, at 70% focus42 person-days');
+    await page.getByLabel('Days off across the team').fill('8');
+    await expect(result).toContainText('Available52 person-days');
+    await expect(result).toContainText('36.4 person-days');
+    await expect(result).not.toContainText('Points to plan for');
+    await page.getByLabel('Average velocity in points (optional)').fill('30');
+    await page.getByLabel('Person-days in a usual sprint (optional)').fill('60');
+    await expect(result).toContainText('Points to plan for26 story points');
+    // More days off than the sprint has: nothing left, not less than nothing.
+    await page.getByLabel('Days off across the team').fill('99');
+    await expect(result).toContainText('Available0 person-days');
+    expect(sent).toEqual([]);
+  });
+
+  test('the capacity calculator speaks the page\'s language, numbers included', async ({ page }) => {
+    await page.goto('/de/sprint-capacity-calculator');
+    await page.locator('main input').first().fill('6');
+    await page.locator('main input').nth(1).fill('10');
+    await page.locator('main input').nth(2).fill('8');
+    const result = page.getByRole('main').getByRole('status');
+    await expect(result).toContainText('36,4 Personentage');
+    await page.goto('/ar/sprint-capacity-calculator');
+    await page.locator('main input').first().fill('2');
+    await page.locator('main input').nth(1).fill('1');
     await expect(page.getByRole('main').getByRole('status')).not.toContainText('{');
   });
 
@@ -373,6 +411,7 @@ test.describe('page structure', () => {
       ['/planning-poker-cards', ['Home', 'Planning Poker Cards']],
       ['/printable-planning-poker-cards', ['Home', 'Printable Cards']],
       ['/sprint-velocity-calculator', ['Home', 'Velocity Calculator']],
+      ['/sprint-capacity-calculator', ['Home', 'Capacity Calculator']],
       ['/jira-planning-poker', ['Home', 'Planning Poker for Jira']],
     ];
     let top: number | undefined;

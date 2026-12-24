@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
-import type { DeckType } from '@/lib/store';
+import type { CardBack, DeckType } from '@/lib/store';
 import { cleanIssueUrl } from '@/lib/deck';
 import { LANGUAGE_NAMES as LANGUAGES } from '@/lib/translations';
 import { useLanguage } from '@/app/LanguageProvider';
 import { useTheme } from '@/app/ThemeProvider';
 import { IconMore, IconCheck, IconCoffee, IconVolume, IconVolumeOff, IconGlobe, IconLayers, IconZap, IconEye, IconLink, IconCrown, IconBookmark, type IconProps } from '@/app/icons';
-import { MAX_ISSUE_URL } from '@/lib/limits';
+import { CARD_BACKS, MAX_ISSUE_URL } from '@/lib/limits';
 import { ROOM_TEXT } from './roomText';
 
 function menuIcon(children: React.ReactNode) {
@@ -22,11 +22,12 @@ function menuIcon(children: React.ReactNode) {
 const IconMoon = menuIcon(<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />);
 const IconLock = menuIcon(<><rect width="18" height="11" x="3" y="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></>);
 const IconSmile = menuIcon(<><circle cx="12" cy="12" r="10" /><path d="M8 14s1.5 2 4 2 4-2 4-2" /><line x1="9" x2="9.01" y1="9" y2="9" /><line x1="15" x2="15.01" y1="9" y2="9" /></>);
+const IconScreen = menuIcon(<><rect width="20" height="14" x="2" y="3" rx="2" /><path d="M8 21h8" /><path d="M12 17v4" /></>);
 const IconKeyboard = menuIcon(<><rect width="20" height="16" x="2" y="4" rx="2" /><path d="M6 8h.01" /><path d="M10 8h.01" /><path d="M14 8h.01" /><path d="M18 8h.01" /><path d="M8 12h.01" /><path d="M12 12h.01" /><path d="M16 12h.01" /><path d="M7 16h10" /></>);
 
 /** The host's on/off room settings. */
 export type SettingSwitch = 'autoReveal' | 'anonymous' | 'hostRuns' | 'closed' | 'reactions';
-export type MenuSettings = Record<SettingSwitch, boolean> & { issueUrl: string };
+export type MenuSettings = Record<SettingSwitch, boolean> & { issueUrl: string; cardBack: CardBack };
 
 export interface DeckOption {
   value: DeckType;
@@ -53,7 +54,7 @@ const CHECK = 'shrink-0 text-accent-600 dark:text-accent-400';
 export function RoomMoreMenu({
   userName, avatar, isSpectator, onToggleSpectator,
   deckType, deckOptions, canChangeDeck, onPickDeck,
-  soundOn, onToggleSound, onOpenProfile, onOpen, isHost, settings, onChangeSetting, onChangeIssueUrl, onIssueUrlRefused, anonymousLocked = false, kept, canKeep = true, onToggleKept, onCopyOwnerLink,
+  soundOn, onToggleSound, onOpenProfile, onOpen, isHost, settings, onChangeSetting, onChangeCardBack, onPresent, onChangeIssueUrl, onIssueUrlRefused, anonymousLocked = false, kept, canKeep = true, onToggleKept, onCopyOwnerLink,
   onShowShortcuts,
 }: {
   userName: string;
@@ -71,6 +72,9 @@ export function RoomMoreMenu({
   isHost: boolean;
   settings: MenuSettings;
   onChangeSetting: (key: SettingSwitch, value: boolean) => void;
+  onChangeCardBack: (back: CardBack) => void;
+  /** Opens the presentation view (for a shared screen). */
+  onPresent: () => void;
   /** Saves the issue link pattern; false when the server refused it. */
   onChangeIssueUrl: (url: string) => Promise<boolean>;
   /** The menu closed on an issue link that can't be saved (the field and its message are gone with it). */
@@ -165,6 +169,7 @@ export function RoomMoreMenu({
     items[next]?.focus();
   }
 
+  const backNames: Record<CardBack, string> = { classic: t.cardBackClassic, navy: t.cardBackNavy, forest: t.cardBackForest, plum: t.cardBackPlum, graphite: t.cardBackGraphite };
   const currentDeck = deckOptions.find(o => o.value === deckType);
   const CurrentDeckIcon = currentDeck?.Icon ?? IconLayers;
   const isDark = theme === 'dark';
@@ -288,6 +293,19 @@ export function RoomMoreMenu({
                 />
                 {issueInvalid && <p id={`${issueId}-error`} role="alert" className="mt-1 text-xs text-red-600 dark:text-red-400">{t.issueUrlInvalid}</p>}
               </div>
+              {/* The back of the room's cards */}
+              <div role="group" aria-label={t.settingCardBack} className="px-3 pt-1 pb-2">
+                <p className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-200"><IconLayers size={16} className={ITEM_ICON} />{t.settingCardBack}</p>
+                <div className="mt-1.5 flex gap-1.5" dir="ltr">
+                  {CARD_BACKS.map(back => (
+                    <button key={back} type="button" role="menuitemradio" aria-checked={settings.cardBack === back} data-card-back={back}
+                      aria-label={backNames[back]} title={backNames[back]} onClick={() => onChangeCardBack(back)}
+                      className={`w-10 h-10 sm:w-9 sm:h-9 rounded-lg inline-flex items-center justify-center cursor-pointer ${settings.cardBack === back ? 'ring-2 ring-accent-500 dark:ring-accent-400' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`}>
+                      <span aria-hidden="true" className="pc-back w-5 h-7 rounded-[4px]" />
+                    </button>
+                  ))}
+                </div>
+              </div>
               {canKeep && (
                 <button type="button" role="menuitemcheckbox" aria-checked={kept} onClick={onToggleKept}
                   aria-labelledby={`${keepHintId}-label`} aria-describedby={keepHintId} className={`${ITEM} h-auto! py-2 items-start!`}>
@@ -329,6 +347,10 @@ export function RoomMoreMenu({
           <button type="button" role="menuitem" onClick={onToggleSound} className={ITEM}>
             {soundOn ? <IconVolume size={16} className={ITEM_ICON} /> : <IconVolumeOff size={16} className={ITEM_ICON} />}
             <span className="flex-1">{soundOn ? t.soundOff : t.soundOn}</span>
+          </button>
+          <button type="button" role="menuitem" onClick={() => { close(false); onPresent(); }} className={ITEM}>
+            <IconScreen size={16} className={ITEM_ICON} />
+            <span className="flex-1">{t.presentMode}</span>
           </button>
           <button type="button" role="menuitem" onClick={() => { close(false); onShowShortcuts(); }} className={ITEM}>
             <IconKeyboard size={16} className={ITEM_ICON} />

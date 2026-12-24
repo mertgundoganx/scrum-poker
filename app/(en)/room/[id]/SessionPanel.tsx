@@ -5,6 +5,8 @@ import type { Room, RoundHistory } from '@/lib/store';
 import { lookalikeIds } from '@/lib/room/names';
 import { roundResult, type SessionStats } from '@/lib/room/stats';
 import { finalPoints, resultsTable, sessionSummary, trackerCsv } from '@/lib/room/export';
+import { debatedStories, formatDuration, storyTimes } from '@/lib/room/insights';
+import { sprintsNeeded } from '@/lib/tools/velocity';
 import { useLanguage } from '@/app/LanguageProvider';
 import { IconCopy, IconCheck, IconChevronDown, IconChart, IconRotate, IconHistory, IconBookmark, IconArrowRight } from '@/app/icons';
 import { ROOM_TEXT } from './roomText';
@@ -12,9 +14,9 @@ import { fill, plural } from '@/lib/i18n';
 import { NameTag } from './people';
 import { IconDownload } from './roomIcons';
 import { CardFace } from './cards';
-import { STORY_LINE, OUTLINE_BTN } from './styles';
+import { STORY_LINE, OUTLINE_BTN, FIELD, FIELD_EDGE } from './styles';
 import { linkify } from './linkify';
-import { saveFile, localDate, copyText, shareText } from './browser';
+import { saveFile, localDate, copyText, shareText, readSetting, storeSetting, loadShareImage } from './browser';
 import type { RoomAction } from './useRoomSession';
 
 /** The session in figures, and its numeric rounds as bars. */
@@ -22,6 +24,14 @@ export function Dashboard({ dashboard, history }: { dashboard: SessionStats; his
   const { t, locale } = useLanguage();
   const rt = ROOM_TEXT[locale] ?? ROOM_TEXT.en;
   const { totalRounds, avgEst, consensusRate, topVoter, numericRounds, avgs, maxAvg, agreedTotal, estimated } = dashboard;
+  // What the rounds say beyond their totals: where the team was apart, and how long a story takes.
+  const debated = debatedStories(history);
+  const times = storyTimes(history);
+  const points = finalPoints(history);
+  // The team's velocity, typed once and remembered on this device: how many sprints the agreed points are.
+  const [velocity, setVelocity] = useState(() => readSetting('scrumPoker_velocity') ?? '');
+  const pace = Number(velocity.replace(',', '.'));
+  const sprints = points !== null && velocity.trim() !== '' && Number.isFinite(pace) ? sprintsNeeded(points, pace) : null;
   return (
     <div className="glass rounded-xl p-4">
       <p className="eyebrow inline-flex items-center gap-1.5 mb-3"><IconChart size={14} />{t.dashTitle}</p>
@@ -54,6 +64,45 @@ export function Dashboard({ dashboard, history }: { dashboard: SessionStats; his
           <p className="text-xs text-slate-600 dark:text-slate-400">{t.dashEstimated}</p>
         </div>
       </div>
+      {(debated.length > 0 || times || points !== null) && (
+        <div data-insights className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          {debated.length > 0 && (
+            <div className="min-w-0">
+              <p className="eyebrow mb-1.5">{t.insightsDebated}</p>
+              <ol className="space-y-1">
+                {debated.map(story => (
+                  <li key={story.index} className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+                    <span className="flex-1 min-w-0 truncate" dir="auto" title={story.item || undefined}>{story.item || fill(t.historyRoundN, { n: story.index + 1 })}</span>
+                    {story.revotes > 0 && <span className="shrink-0 px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-200 whitespace-nowrap">{plural(t.insightsRevotes, story.revotes, locale)}</span>}
+                    <bdi dir="ltr" className="shrink-0 text-xs font-semibold tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">{story.low === story.high ? story.low : `${story.low} – ${story.high}`}</bdi>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          <div className="min-w-0 space-y-2.5">
+            {times && (
+              <p className="flex items-baseline justify-between gap-3 text-sm text-slate-700 dark:text-slate-200">
+                <span>{t.insightsTime}</span>
+                <bdi dir="ltr" className="font-bold tabular-nums text-slate-900 dark:text-slate-100 whitespace-nowrap">{formatDuration(times.medianMs)}</bdi>
+              </p>
+            )}
+            {points !== null && (
+              <div>
+                <label className="flex items-center justify-between gap-3 text-sm text-slate-700 dark:text-slate-200">
+                  <span>{t.insightsVelocity}</span>
+                  <input type="text" inputMode="decimal" dir="ltr" maxLength={6} value={velocity}
+                    onChange={e => { const v = e.target.value.replace(/[^0-9.,]/g, ''); setVelocity(v); storeSetting('scrumPoker_velocity', v || null); }}
+                    className={`${FIELD} ${FIELD_EDGE} w-20 h-10 sm:h-8 px-2 rounded-lg text-base sm:text-sm text-end tabular-nums`} />
+                </label>
+                <p className="mt-1 min-h-5 text-sm font-semibold text-slate-900 dark:text-slate-100 text-end" aria-live="polite">
+                  {sprints !== null && sprints > 0 ? plural(t.insightsSprints, sprints, locale) : ''}
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
       {/* Round-by-round mini bar chart */}
       {numericRounds.length >= 2 && (() => {
         return (
@@ -90,7 +139,7 @@ export function History({ room, canRun, issueUrl, roomAction, onKeep }: {
 }) {
   const { t, locale } = useLanguage();
   const [showHistory, setShowHistory] = useState(false);
-  const [exportCopied, setExportCopied] = useState<'csv' | 'md' | 'summary' | null>(null);
+  const [exportCopied, setExportCopied] = useState<'csv' | 'md' | 'summary' | 'image' | null>(null);
   // A few rounds in, the session is worth coming back to: say once that the room can stay.
   const [keepDismissed, setKeepDismissed] = useState(() => sessionStorage.getItem(`scrumPoker_keepHint_${room.id}`) === '1');
   function dismissKeep() {
@@ -106,6 +155,28 @@ export function History({ room, canRun, issueUrl, roomAction, onKeep }: {
     const text = sessionSummary(room.history, roundLabel, head, fill(t.summaryFooter, { url: window.location.origin }));
     if (await shareText({ text })) return;
     copyText(text, () => { setExportCopied('summary'); setTimeout(() => setExportCopied(null), 2000); });
+  }
+  /** The session as a picture for the team's chat (see shareImage.ts): to the share sheet on a phone, else saved. */
+  async function shareImage() {
+    const { drawSessionImage, sharePng, IMAGE_ROWS } = await loadShareImage();
+    const points = finalPoints(room.history);
+    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+    // The latest stories first: they are what the meeting was about.
+    const rows = room.history.map((r, i) => ({ story: roundLabel(r, i), estimate: r.final || roundResult(r) }));
+    const blob = await drawSessionImage({
+      title: plural(t.summaryHead, room.history.length, locale, { room: room.name }),
+      subtitle: points === null ? '' : fill(t.summaryPoints, { points: number.format(points) }),
+      rows,
+      more: rows.length > IMAGE_ROWS ? plural(t.imageMore, rows.length - IMAGE_ROWS, locale) : '',
+      footer: window.location.host,
+      rtl: document.documentElement.dir === 'rtl',
+      dark: document.documentElement.classList.contains('dark'),
+    });
+    if (!blob) return;
+    if (await sharePng(blob, `scrum-poker-${room.id}-${localDate()}.png`) === 'saved') {
+      setExportCopied('image');
+      setTimeout(() => setExportCopied(null), 2000);
+    }
   }
   /** Put a finished story up for estimating again (current story, or next in line). */
   async function reestimate(story: string) {
@@ -169,6 +240,10 @@ export function History({ room, canRun, issueUrl, roomAction, onKeep }: {
               {exportCopied === 'summary' ? <IconCheck size={14} /> : <IconArrowRight size={14} className="-rotate-45" />}
               {exportCopied === 'summary' ? t.queueCopied : t.shareSummary}
             </button>
+            <button type="button" onClick={() => { void shareImage(); }} data-share-image
+              className={`h-10 sm:h-8 px-3 rounded-lg text-xs font-semibold ${OUTLINE_BTN} inline-flex items-center gap-1.5`}>
+              {exportCopied === 'image' ? <IconCheck size={14} /> : <IconDownload size={14} />}{t.shareImage}
+            </button>
           </div>
           <div className="max-h-72 overflow-y-auto">
             {[...visibleHistory].reverse().map((round, i) => {
@@ -181,6 +256,9 @@ export function History({ room, canRun, issueUrl, roomAction, onKeep }: {
                 <div key={round.ts} className={`px-4 py-2.5 group/h ${i > 0 ? 'border-t border-slate-100 dark:border-slate-800' : ''}`}>
                   <div className={`flex items-center justify-between gap-3 ${votes.length ? 'mb-1.5' : ''}`}>
                     <span className={`text-sm font-semibold text-slate-900 dark:text-slate-100 ${STORY_LINE} min-w-0 flex-1 text-start`} dir="auto" title={label}>{round.item ? linkify(round.item, issueUrl) : label}</span>
+                    {round.revotes ? (
+                      <span className="shrink-0 px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 whitespace-nowrap">{plural(t.insightsRevotes, round.revotes, locale)}</span>
+                    ) : null}
                     {canRun && (
                       <button type="button" onClick={() => reestimate(label)} aria-label={`${t.reestimate}: ${label}`} title={t.reestimate}
                         className={`shrink-0 w-10 h-10 -my-2.5 sm:w-7 sm:h-7 sm:-my-1 rounded-lg inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 sm:pointer-fine:opacity-0 sm:pointer-fine:group-hover/h:opacity-100 sm:pointer-fine:group-focus-within/h:opacity-100 focus-visible:opacity-100`}>

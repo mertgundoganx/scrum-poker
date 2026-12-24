@@ -19,8 +19,9 @@ apps:
   - name: redis
     # An exact release: deployments are recorded and rolled back by the tag,
     # and a data store should not change version on a redeploy. Dependabot
-    # doesn't read this file: bump it by hand, with the service image in
-    # .github/workflows/ci.yml, which tests against the same release.
+    # doesn't read this file: bump it by hand, with docker-compose.yml and the
+    # service image in .github/workflows/ci.yml, which tests against the same
+    # release.
     image: redis:8.12.2-alpine
     # The image's redis user: started as it, the entrypoint has nothing to
     # chown and the container needs no capabilities.

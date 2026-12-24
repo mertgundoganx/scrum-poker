@@ -3,7 +3,7 @@ import { EventEmitter } from 'events';
 import { roomLogger } from '@/lib/logger';
 import { networkKey } from '@/lib/clientIp';
 import { cutText, getCards, cleanCustomCards, cleanIssueUrl, isDeckType, type DeckType } from '@/lib/deck';
-import { AVATARS, MAX_CARD, MAX_CHAT, MAX_NAME, MAX_PARTICIPANTS, MAX_QUEUE, MAX_ROOM_NAME, MAX_STORY, MIN_CUSTOM_CARDS, REACTIONS, ROOM_CODE_LENGTH, TIMER_LIMITS_MS } from '@/lib/limits';
+import { AVATARS, CARD_BACKS, MAX_CARD, MAX_CHAT, MAX_EARLY_VOTES, MAX_NAME, MAX_PARTICIPANTS, MAX_QUEUE, MAX_ROOM_NAME, MAX_STORY, MIN_CUSTOM_CARDS, REACTIONS, ROOM_CODE_LENGTH, TIMER_LIMITS_MS } from '@/lib/limits';
 
 export { cutText, getCards, cleanCustomCards, DECK_CARDS, DECK_TYPES, type DeckType } from '@/lib/deck';
 export { MAX_PARTICIPANTS, MAX_QUEUE, REACTIONS, TIMER_LIMITS_MS } from '@/lib/limits';
@@ -73,6 +73,10 @@ export interface RoundHistory {
   ts: number;
   /** The estimate the team settled on, when one was picked */
   final?: string;
+  /** How many times the story was voted on again before this result; absent when once was enough */
+  revotes?: number;
+  /** How long the story was on the table, in ms */
+  ms?: number;
 }
 
 export interface RoomSettings {
@@ -88,11 +92,29 @@ export interface RoomSettings {
   reactions: boolean;
   /** Link for issue keys in stories, with {key} where the key goes (https only); '' for none */
   issueUrl: string;
+  /** The back of the room's cards: one of CARD_BACKS */
+  cardBack: CardBack;
+}
+
+export type CardBack = (typeof CARD_BACKS)[number];
+
+export function isCardBack(value: unknown): value is CardBack {
+  return typeof value === 'string' && (CARD_BACKS as readonly string[]).includes(value);
 }
 
 export { cleanIssueUrl };
 
-export const DEFAULT_SETTINGS: RoomSettings = { autoReveal: false, anonymous: false, hostRuns: false, closed: false, reactions: true, issueUrl: '' };
+export const DEFAULT_SETTINGS: RoomSettings = { autoReveal: false, anonymous: false, hostRuns: false, closed: false, reactions: true, issueUrl: '', cardBack: 'classic' };
+
+/** Votes cast ahead on one queued story: who (by id) played which card. */
+export interface EarlyVotes { item: string; votes: Record<string, string> }
+
+/** The votes cast ahead as one person may see them: their own card per story, and how many there are. */
+export interface EarlyView {
+  items: { item: string; count: number; mine?: string }[];
+  /** Queued stories on which everyone who voted ahead (two people or more) played the same card */
+  agreed: number;
+}
 
 /** One of the avatars to pick from, or '' (the name's initial). */
 export function cleanAvatar(value: unknown): string {
@@ -124,6 +146,33 @@ export interface Room {
   banned: string[];
   /** How the room votes; only the host changes these */
   settings: RoomSettings;
+  /** How many times the current story was voted on again; absent before the first re-vote */
+  revotes?: number;
+  /**
+   * The cards of the vote before this one on the same story, kept for the
+   * comparison after a re-vote: by id, or v1, v2, … (sorted) in an anonymous room.
+   */
+  previous?: Record<string, string>;
+  /** When the current story (or the stretch without one) started, for how long it took */
+  itemSince?: number;
+  /**
+   * Votes cast ahead on queued stories, before the meeting. Server-side only:
+   * people get them as `early` (their own cards, and counts).
+   */
+  earlyVotes?: EarlyVotes[];
+  /**
+   * The current story's votes cast ahead by people who aren't in the room.
+   * Server-side only: people get them as `ahead`.
+   */
+  aheadVotes?: Record<string, string>;
+  /** Per viewer: the votes cast ahead on queued stories. Never stored. */
+  early?: EarlyView;
+  /**
+   * How many voted ahead on the current story without being here, and after
+   * the reveal their cards (sorted, without who; in an anonymous room they are
+   * among `anonymousVotes` instead). Never stored.
+   */
+  ahead?: { count: number; cards?: string[] };
   /** Kept: its code and setup survive deletion (see lib/keptRooms.ts) */
   kept?: boolean;
   /**
@@ -157,6 +206,9 @@ export type Refusal = 'host_only' | 'item_gone' | 'round_changed' | 'spectator' 
 
 const MAX_HISTORY = 50;
 const MAX_HISTORY_BYTES = 48_000;
+// A story's time on the table as recorded at most (a room left open overnight says nothing).
+const MAX_ROUND_MS = 4 * 60 * 60 * 1000;
+const MAX_REVOTES = 99;
 
 /** Own keys only: ids such as "constructor" must not match Object.prototype. */
 function has(obj: object, key: string): boolean {
@@ -178,13 +230,47 @@ function viewerVotes(room: Room, viewerId: string | null): { votes: Record<strin
   const open = votesOpen(room);
   const votes: Record<string, string> = {};
   for (const [uid, card] of Object.entries(room.votes)) votes[uid] = open || uid === viewerId ? card : '✓';
-  return room.revealed && room.settings?.anonymous ? { votes, anonymousVotes: Object.values(room.votes).sort() } : { votes };
+  return room.revealed && room.settings?.anonymous
+    ? { votes, anonymousVotes: [...Object.values(room.votes), ...Object.values(room.aheadVotes ?? {})].sort() }
+    : { votes };
 }
 
-/** The room as `viewerId` may see it. The ban list and the owners stay on the server. */
+/** The current story's votes cast ahead by people who aren't here: a count, and once votes are open the cards. */
+function aheadView(room: Room): Room['ahead'] {
+  const cards = Object.values(room.aheadVotes ?? {});
+  if (cards.length === 0) return undefined;
+  return votesOpen(room) ? { count: cards.length, cards: cards.sort() } : { count: cards.length };
+}
+
+/** The one card everyone played, when two or more did and it is an estimate (not ? or ☕); else null. */
+function agreedCard(cards: string[]): string | null {
+  if (cards.length < 2 || cards[0] === '?' || cards[0] === '☕') return null;
+  return cards.every(c => c === cards[0]) ? cards[0] : null;
+}
+
+/** The votes cast ahead as `viewerId` may see them: never anyone else's card. */
+function earlyView(room: Room, viewerId: string | null): EarlyView {
+  const items: EarlyView['items'] = [];
+  let agreed = 0;
+  for (const { item, votes } of room.earlyVotes ?? []) {
+    const cards = Object.values(votes);
+    if (cards.length === 0) continue;
+    const mine = viewerId !== null && has(votes, viewerId) ? votes[viewerId] : undefined;
+    items.push(mine === undefined ? { item, count: cards.length } : { item, count: cards.length, mine });
+    if (agreedCard(cards) !== null) agreed++;
+  }
+  return { items, agreed };
+}
+
+/** The room as `viewerId` may see it. The ban list, the owners and other people's votes cast ahead stay on the server. */
 export function sanitizeRoomForViewer(room: Room, viewerId: string | null): Room {
-  const { owners, ...rest } = room;
-  return { ...rest, ...viewerVotes(room, viewerId), banned: [], isOwner: viewerId !== null && (owners ?? []).includes(viewerId), serverNow: Date.now() };
+  const { owners, earlyVotes: _early, aheadVotes: _ahead, ...rest } = room;
+  void _early; void _ahead;
+  const ahead = aheadView(room);
+  return {
+    ...rest, ...viewerVotes(room, viewerId), ...(ahead ? { ahead } : {}), early: earlyView(room, viewerId),
+    banned: [], isOwner: viewerId !== null && (owners ?? []).includes(viewerId), serverNow: Date.now(),
+  };
 }
 
 /* ── Broadcast encoding ───────────────────────────────────────────────
@@ -204,6 +290,8 @@ interface BroadcastParts {
   queue: string;
   /** Votes as everyone sees them once revealed */
   revealedVotes: string | null;
+  /** `,"ahead":…` when someone voted ahead on the current story without being here, else '' */
+  ahead: string;
 }
 
 const partsCache = new Map<string, BroadcastParts>();
@@ -211,8 +299,9 @@ const partsCache = new Map<string, BroadcastParts>();
 function broadcastParts(room: Room): BroadcastParts {
   const cached = partsCache.get(room.id);
   if (cached && cached.version === room.version) return cached;
-  const { votes, history, queue, banned: _banned, owners: _owners, isOwner: _isOwner, serverNow: _now, anonymousVotes: _anon, ...rest } = room;
-  void _banned; void _owners; void _isOwner; void _now; void _anon;
+  const { votes, history, queue, banned: _banned, owners: _owners, isOwner: _isOwner, serverNow: _now, anonymousVotes: _anon, earlyVotes: _early, aheadVotes: _ahead, early: _earlyView, ahead: _aheadView, ...rest } = room;
+  void _banned; void _owners; void _isOwner; void _now; void _anon; void _early; void _ahead; void _earlyView; void _aheadView;
+  const ahead = aheadView(room);
   const parts: BroadcastParts = {
     version: room.version,
     head: JSON.stringify(rest).slice(1, -1),
@@ -220,6 +309,7 @@ function broadcastParts(room: Room): BroadcastParts {
     historyKey: historyKey(history),
     queue: JSON.stringify(queue),
     revealedVotes: votesOpen(room) ? JSON.stringify(votes) : null,
+    ahead: ahead ? `,"ahead":${JSON.stringify(ahead)}` : '',
   };
   partsCache.set(room.id, parts);
   return parts;
@@ -230,7 +320,17 @@ function historyKey(history: RoundHistory[]): string {
 }
 
 /** What a stream last sent of the parts that only go out when they change. */
-export interface SentParts { historyKey: string | null; queue: string | null }
+export interface SentParts { historyKey: string | null; queue: string | null; early?: number | null }
+
+/**
+ * Grows with every change to a room's votes cast ahead, so a stream sends
+ * them (they differ per person) only when they changed.
+ */
+const earlyRevs = new Map<string, number>();
+
+function touchEarly(room: Room): void {
+  earlyRevs.set(room.id, (earlyRevs.get(room.id) ?? 0) + 1);
+}
 
 /**
  * The room as `viewerId` may see it, as JSON. Without `history` or `queue`
@@ -247,9 +347,11 @@ export function encodeRoomForViewer(room: Room, viewerId: string, sent: SentPart
   }
   const history = parts.historyKey === sent.historyKey ? '' : `,"history":${parts.history}`;
   const queue = parts.queue === sent.queue ? '' : `,"queue":${parts.queue}`;
+  const earlyRev = earlyRevs.get(room.id) ?? 0;
+  const early = earlyRev === sent.early ? '' : `,"early":${JSON.stringify(earlyView(room, viewerId))}`;
   return {
-    json: `{${parts.head},"votes":${votes}${anonymous},"banned":[],"isOwner":${(room.owners ?? []).includes(viewerId)},"serverNow":${Date.now()}${history}${queue}}`,
-    sent: { historyKey: parts.historyKey, queue: parts.queue },
+    json: `{${parts.head},"votes":${votes}${anonymous}${parts.ahead},"banned":[],"isOwner":${(room.owners ?? []).includes(viewerId)},"serverNow":${Date.now()}${history}${queue}${early}}`,
+    sent: { historyKey: parts.historyKey, queue: parts.queue, early: earlyRev },
   };
 }
 
@@ -392,6 +494,7 @@ function scheduleDelete(roomId: string, ms = EMPTY_ROOM_TTL_MS): void {
     deleteTimers.delete(roomId);
     chatHistory.delete(roomId);
     partsCache.delete(roomId);
+    earlyRevs.delete(roomId);
   }, ms);
   timer.unref?.();
   deleteTimers.set(roomId, timer);
@@ -436,6 +539,7 @@ const pendingEmits = new Set<string>();
  * never change or keep it (a copy per action was a copy of the whole history).
  */
 function commit(roomId: string, room: Room): Room {
+  pruneEarly(room);
   room.version = (room.version ?? 0) + 1;
   saveToRedis(roomId);
   emit(roomId);
@@ -543,6 +647,9 @@ function removeParticipant(roomId: string, userId: string): void {
   const room = rooms.get(roomId);
   if (!room || !has(room.participants, userId)) return;
   delete room.participants[userId];
+  // In a kept room a card that is still face down stays, beside the table: its
+  // people vote when they can, and not all of them are here for the reveal.
+  if (room.kept && !room.revealed && has(room.votes, userId)) (room.aheadVotes ??= {})[userId] = room.votes[userId];
   if (!staysOnTable(room)) delete room.votes[userId];
   rememberSeat(roomId, userId);
   if (room.creatorId === userId) handOverHost(room);
@@ -752,6 +859,7 @@ export function createRoom(name: string, creatorId: string, creatorName: string,
     timerAccumMs: 0,
     banned: [],
     settings: { ...DEFAULT_SETTINGS },
+    itemSince: Date.now(),
     version: 1,
   };
   rooms.set(id, room);
@@ -777,9 +885,12 @@ export interface KeptRoom {
   hostRuns: boolean;
   reactions: boolean;
   issueUrl: string;
+  cardBack?: string;
   queue: string[];
   /** The last results: story and agreed estimate, without names or votes */
   finals: { item: string; final?: string; ts: number }[];
+  /** Votes cast ahead on the queued stories, by id (no names) */
+  early?: unknown;
 }
 
 /**
@@ -816,7 +927,9 @@ export function reviveRoom(kept: KeptRoom): boolean {
       hostRuns: kept.hostRuns,
       reactions: kept.reactions,
       issueUrl: kept.issueUrl,
+      cardBack: kept.cardBack,
     },
+    earlyVotes: kept.early,
     kept: true,
     owners: [],
     version: 1,
@@ -825,6 +938,8 @@ export function reviveRoom(kept: KeptRoom): boolean {
     roomLogger.warn({ roomId: kept.id }, 'Kept room not opened again: its record is unusable');
     return false;
   }
+  // The first queued story is on the table, with the votes cast ahead on it.
+  if (room.queue.length > 0) nextStory(room);
   rooms.set(room.id, room);
   saveToRedis(room.id);
   // Opened by its link, empty until someone joins: gone again soon if nobody
@@ -975,6 +1090,11 @@ export function joinRoom(roomId: string, participant: Participant, owner = false
   if (!changed && prev && prev.name === name && prev.avatar === avatar && Boolean(prev.away) === away) {
     return room;
   }
+  // Voted ahead on this story and arrived before the reveal: the card is theirs to change.
+  if (!prev && room.aheadVotes && has(room.aheadVotes, participant.id) && !room.revealed && !room.locked) {
+    room.votes[participant.id] = room.aheadVotes[participant.id];
+    delete room.aheadVotes[participant.id];
+  }
   room.participants[participant.id] = {
     id: participant.id,
     name,
@@ -997,6 +1117,10 @@ export function kickUser(roomId: string, creatorId: string, targetId: string): R
   delete room.participants[targetId];
   if (!staysOnTable(room)) delete room.votes[targetId];
   room.banned = [...(room.banned ?? []).filter(id => id !== targetId), targetId].slice(-MAX_BANNED);
+  // Nothing of theirs waits in the queue either.
+  for (const entry of room.earlyVotes ?? []) {
+    if (has(entry.votes, targetId)) { delete entry.votes[targetId]; touchEarly(room); }
+  }
   cancelRemoval(roomId, targetId);
   roomLogger.info({ roomId, creatorId, targetId }, 'User kicked');
   // Emit kick event so the kicked user's client can react and their streams close
@@ -1076,6 +1200,142 @@ function hostOf(roomId: string, userId: string): Room | Refusal {
   const room = rooms.get(roomId);
   if (!room) return 'rejected';
   return room.creatorId === userId ? room : 'host_only';
+}
+
+/* ── Votes cast ahead ─────────────────────────────────────────────────
+ * Anyone in the room can vote on a queued story before its round (before the
+ * meeting, in a kept room). Nobody sees another person's card: only how many
+ * voted. When the story's round starts the cards are dealt: onto the seats of
+ * the people who are here, and beside the table for those who aren't
+ * (`aheadVotes`, revealed with the rest, without names).
+ */
+
+/** Drop the votes cast ahead on stories that are no longer queued. */
+function pruneEarly(room: Room): void {
+  if (!room.earlyVotes?.length) return;
+  const kept = room.earlyVotes.filter(e => Object.keys(e.votes).length > 0 && room.queue.includes(e.item));
+  if (kept.length === room.earlyVotes.length) return;
+  room.earlyVotes = kept;
+  touchEarly(room);
+}
+
+/** The current story's round starts with the votes cast ahead on it. */
+function dealEarly(room: Room): void {
+  const at = room.currentItem ? (room.earlyVotes ?? []).findIndex(e => e.item === room.currentItem) : -1;
+  if (at < 0) return;
+  const [entry] = room.earlyVotes!.splice(at, 1);
+  touchEarly(room);
+  const cards = getCards(room);
+  for (const [uid, card] of Object.entries(entry.votes)) {
+    if (!cards.includes(card) || isBanned(room, uid)) continue;
+    const p = has(room.participants, uid) ? room.participants[uid] : undefined;
+    if (p?.spectator) continue;
+    if (p) room.votes[uid] = card;
+    else (room.aheadVotes ??= {})[uid] = card;
+  }
+}
+
+/** Every card of the round: on the seats, and cast ahead by people who aren't here. */
+function allVotes(room: Room): Record<string, string> {
+  return { ...(room.aheadVotes ?? {}), ...room.votes };
+}
+
+/** No cards on the table (the story stays). */
+function clearRound(room: Room): void {
+  room.votes = {};
+  room.revealed = false;
+  room.locked = false;
+  delete room.aheadVotes;
+}
+
+/** The current story, or the stretch without one, starts: a clean table, then the votes cast ahead. */
+function startStory(room: Room): void {
+  clearRound(room);
+  delete room.previous;
+  delete room.revotes;
+  room.itemSince = Date.now();
+  dealEarly(room);
+}
+
+/** A round's cards as the history keeps them: by id with the name, or in an anonymous room sorted under placeholders. */
+function recordedVotes(room: Room, votes: Record<string, string>): RoundHistory['votes'] {
+  const recorded: RoundHistory['votes'] = {};
+  if (room.settings?.anonymous) {
+    // The cards, sorted, not who played them: in voting order the
+    // placeholders would match the order everyone saw the votes come in.
+    Object.values(votes).sort().forEach((card, i) => { recorded[`v${i + 1}`] = { name: '', card }; });
+  } else {
+    // Someone who voted ahead and isn't here has no name in the room.
+    for (const [uid, card] of Object.entries(votes)) {
+      recorded[uid] = { name: has(room.participants, uid) ? room.participants[uid].name : '', card };
+    }
+  }
+  return recorded;
+}
+
+/** Add a finished round to the history, which stays within its limits. */
+function record(room: Room, round: Omit<RoundHistory, 'ts'>): void {
+  // The page tells rounds apart by their time: never two the same.
+  room.history.push({ ...round, ts: Math.max(Date.now(), (room.history.at(-1)?.ts ?? 0) + 1) });
+  if (room.history.length > MAX_HISTORY) room.history.splice(0, room.history.length - MAX_HISTORY);
+  // Every change sends and stores the whole room: big rounds (50 voters)
+  // keep fewer of them, so a room stays small.
+  while (room.history.length > 1 && JSON.stringify(room.history).length > MAX_HISTORY_BYTES) room.history.shift();
+}
+
+/**
+ * Vote on a queued story ahead of its round, or with `card` null take the
+ * vote back. Only the voter ever sees the card before the round's reveal.
+ */
+export function voteEarly(roomId: string, userId: string, item: string, card: string | null): Room | Refusal {
+  const room = roomOf(roomId, userId);
+  if (!room) return 'rejected';
+  if (room.participants[userId].spectator) return 'spectator';
+  if (!room.queue.includes(item)) return 'item_gone';
+  let entry = room.earlyVotes?.find(e => e.item === item);
+  if (card === null) {
+    if (!entry || !has(entry.votes, userId)) return room;
+    delete entry.votes[userId];
+  } else {
+    const played = card.normalize('NFC');
+    if (!getCards(room).includes(played)) return 'rejected';
+    if (!entry || !has(entry.votes, userId)) {
+      const total = (room.earlyVotes ?? []).reduce((n, e) => n + Object.keys(e.votes).length, 0);
+      if (total >= MAX_EARLY_VOTES || (entry && Object.keys(entry.votes).length >= MAX_PARTICIPANTS)) return 'rejected';
+    }
+    if (!entry) {
+      entry = { item, votes: {} };
+      (room.earlyVotes ??= []).push(entry);
+    }
+    entry.votes[userId] = played;
+  }
+  touchEarly(room);
+  return commit(roomId, room);
+}
+
+/**
+ * Record the queued stories that need no discussion: everyone who voted ahead
+ * (two people or more) played the same card. Each goes to the history with
+ * that card as its estimate and leaves the queue; the meeting keeps the rest.
+ */
+export function settleEarly(roomId: string, userId: string): Room | Refusal {
+  const room = runnerOf(roomId, userId);
+  if (typeof room === 'string') return room;
+  const cards = getCards(room);
+  let settled = 0;
+  for (const entry of [...(room.earlyVotes ?? [])]) {
+    const at = room.queue.indexOf(entry.item);
+    const final = agreedCard(Object.values(entry.votes));
+    if (at < 0 || final === null || !cards.includes(final)) continue;
+    record(room, { item: entry.item, votes: recordedVotes(room, entry.votes), deckType: room.deckType, final });
+    room.queue.splice(at, 1);
+    room.earlyVotes = room.earlyVotes!.filter(e => e !== entry);
+    settled++;
+  }
+  if (settled === 0) return room;
+  touchEarly(room);
+  roomLogger.info({ roomId, settled }, 'Stories settled from votes cast ahead');
+  return commit(roomId, room);
 }
 
 export function submitVote(roomId: string, userId: string, card: string): Room | Refusal {
@@ -1164,31 +1424,18 @@ export function resetRound(roomId: string, userId: string, fromItem?: string, fi
   if (typeof room === 'string') return room;
   if (fromItem !== undefined && fromItem !== room.currentItem) return 'round_changed';
   // Save current round to history if there were votes
-  if (Object.keys(room.votes).length > 0) {
-    const anonymous = Boolean(room.settings?.anonymous);
-    const roundVotes: Record<string, { name: string; card: string }> = {};
-    if (anonymous) {
-      // The cards, sorted, not who played them: in voting order the
-      // placeholders would match the order everyone saw the votes come in.
-      Object.values(room.votes).sort().forEach((card, i) => { roundVotes[`v${i + 1}`] = { name: '', card }; });
-    } else {
-      for (const [uid, card] of Object.entries(room.votes)) {
-        const p = has(room.participants, uid) ? room.participants[uid] : undefined;
-        roundVotes[uid] = { name: p?.name ?? uid, card };
-      }
-    }
-    room.history.push({
+  const votes = allVotes(room);
+  if (Object.keys(votes).length > 0) {
+    const ms = room.itemSince ? Math.min(Date.now() - room.itemSince, MAX_ROUND_MS) : 0;
+    record(room, {
       // Without a story the page names it "Round n" in the reader's language.
       item: room.currentItem,
-      votes: roundVotes,
+      votes: recordedVotes(room, votes),
       deckType: room.deckType,
-      ts: Date.now(),
       ...(final && getCards(room).includes(final) ? { final } : {}),
+      ...(room.revotes ? { revotes: room.revotes } : {}),
+      ...(ms > 0 ? { ms } : {}),
     });
-    if (room.history.length > MAX_HISTORY) room.history.splice(0, room.history.length - MAX_HISTORY);
-    // Every change sends and stores the whole room: big rounds (50 voters)
-    // keep fewer of them, so a room stays small.
-    while (room.history.length > 1 && JSON.stringify(room.history).length > MAX_HISTORY_BYTES) room.history.shift();
   }
   nextStory(room);
   return commit(roomId, room);
@@ -1196,10 +1443,8 @@ export function resetRound(roomId: string, userId: string, fromItem?: string, fi
 
 /** Clear the round and take the next story from the queue. */
 function nextStory(room: Room): void {
-  room.votes = {};
-  room.revealed = false;
-  room.locked = false;
   room.currentItem = room.queue.length > 0 ? room.queue.shift()! : '';
+  startStory(room);
 }
 
 /**
@@ -1210,7 +1455,15 @@ export function skipStory(roomId: string, userId: string, fromItem?: string): Ro
   const room = runnerOf(roomId, userId);
   if (typeof room === 'string') return room;
   if (fromItem !== undefined && fromItem !== room.currentItem) return 'round_changed';
-  if (room.currentItem && room.queue.length < MAX_QUEUE) room.queue.push(room.currentItem);
+  if (room.currentItem && room.queue.length < MAX_QUEUE) {
+    room.queue.push(room.currentItem);
+    // Cards nobody has seen yet wait with the story, as votes cast ahead.
+    const votes = allVotes(room);
+    if (!room.revealed && Object.keys(votes).length > 0 && !room.earlyVotes?.some(e => e.item === room.currentItem)) {
+      (room.earlyVotes ??= []).push({ item: room.currentItem, votes });
+      touchEarly(room);
+    }
+  }
   nextStory(room);
   return commit(roomId, room);
 }
@@ -1264,13 +1517,21 @@ export function timerAction(roomId: string, userId: string, action: 'start' | 's
   return commit(roomId, room);
 }
 
-/** Clear votes for the same item — "discuss & re-vote". History is not saved. */
+/**
+ * Clear votes for the same item — "discuss & re-vote". History is not saved;
+ * the cards just shown stay as `previous`, for the comparison after the new vote.
+ */
 export function revoteRound(roomId: string, userId: string): Room | Refusal {
   const room = runnerOf(roomId, userId);
   if (typeof room === 'string') return room;
-  room.votes = {};
-  room.revealed = false;
-  room.locked = false;
+  const votes = allVotes(room);
+  if (room.revealed && Object.keys(votes).length > 0) {
+    room.previous = room.settings?.anonymous
+      ? Object.fromEntries(Object.values(votes).sort().map((card, i) => [`v${i + 1}`, card]))
+      : votes;
+    room.revotes = Math.min((room.revotes ?? 0) + 1, MAX_REVOTES);
+  }
+  clearRound(room);
   return commit(roomId, room);
 }
 
@@ -1299,6 +1560,7 @@ export function setQueue(roomId: string, userId: string, items: string[], mode: 
     room.currentItem = '';
   } else if (!room.currentItem && room.queue.length > 0) {
     room.currentItem = room.queue.shift()!;
+    room.itemSince = Date.now();
   }
   return commit(roomId, room);
 }
@@ -1340,9 +1602,7 @@ export function requeueStory(roomId: string, userId: string, item: string): Room
   if (!story) return 'rejected';
   if (!room.currentItem) {
     room.currentItem = story;
-    room.votes = {};
-    room.revealed = false;
-    room.locked = false;
+    startStory(room);
   } else {
     if (room.queue.length >= MAX_QUEUE) return 'rejected';
     room.queue.unshift(story);
@@ -1358,7 +1618,14 @@ export function editInQueue(roomId: string, userId: string, index: number, text:
   if (!trimmed) return 'rejected';
   const at = queueIndex(room, index, item);
   if (at < 0) return 'item_gone';
+  const before = room.queue[at];
   room.queue[at] = trimmed;
+  // The votes cast ahead follow the story to its new text.
+  const entry = room.earlyVotes?.find(e => e.item === before);
+  if (entry && !room.queue.includes(before) && !room.earlyVotes?.some(e => e.item === trimmed)) {
+    entry.item = trimmed;
+    touchEarly(room);
+  }
   return commit(roomId, room);
 }
 
@@ -1368,9 +1635,7 @@ export function setItem(roomId: string, userId: string, item: string): Room | Re
   const trimmed = cutText(item, MAX_STORY);
   if (!trimmed) return 'rejected';
   room.currentItem = trimmed;
-  room.votes = {};
-  room.revealed = false;
-  room.locked = false;
+  startStory(room);
   return commit(roomId, room);
 }
 
@@ -1381,7 +1646,14 @@ export function setDeckType(roomId: string, userId: string, deckType: DeckType, 
   if (room.locked || room.revealed) return 'round_changed';
   room.deckType = deckType;
   room.customCards = deckType === 'custom' && customCards?.length ? cleanCustomCards(customCards) : null;
+  // Cards of the old deck mean nothing in the new one: on the table, cast ahead, or kept for a comparison.
   room.votes = {};
+  delete room.aheadVotes;
+  delete room.previous;
+  if (room.earlyVotes?.length) {
+    room.earlyVotes = [];
+    touchEarly(room);
+  }
   return commit(roomId, room);
 }
 
@@ -1438,16 +1710,47 @@ function storedHistory(value: unknown, deckType: DeckType): RoundHistory[] {
       count++;
     }
     const final = storedText(h.final, MAX_CARD);
+    const revotes = storedCount(h.revotes, MAX_REVOTES);
     history.push({
       item: storedText(h.item, MAX_STORY),
       votes,
       deckType: isDeckType(h.deckType) ? h.deckType : deckType,
       ts: isTime(h.ts) ? h.ts : 0,
       ...(final ? { final } : {}),
+      ...(revotes ? { revotes } : {}),
+      ...(isTime(h.ms) && h.ms > 0 ? { ms: Math.min(h.ms, MAX_ROUND_MS) } : {}),
     });
   }
   while (history.length > 1 && JSON.stringify(history).length > MAX_HISTORY_BYTES) history.shift();
   return history;
+}
+
+/** A whole number from 1 to `max`, else 0. */
+function storedCount(value: unknown, max: number): number {
+  return Number.isSafeInteger(value) && (value as number) >= 1 ? Math.min(value as number, max) : 0;
+}
+
+/** Votes cast ahead as stored: on queued stories only, by ids that aren't banned, with cards of the deck. */
+function storedEarly(value: unknown, queue: string[], cards: string[], banned: string[]): EarlyVotes[] {
+  if (!Array.isArray(value)) return [];
+  const early: EarlyVotes[] = [];
+  let total = 0;
+  for (const e of value.slice(0, MAX_QUEUE)) {
+    if (!isRecord(e) || !isRecord(e.votes)) continue;
+    const item = storedText(e.item, MAX_STORY);
+    if (!item || !queue.includes(item) || early.some(x => x.item === item)) continue;
+    const votes: Record<string, string> = {};
+    let count = 0;
+    for (const [uid, card] of Object.entries(e.votes)) {
+      if (count >= MAX_PARTICIPANTS || total >= MAX_EARLY_VOTES) break;
+      if (!isValidUserId(uid) || banned.includes(uid) || typeof card !== 'string' || !cards.includes(card)) continue;
+      votes[uid] = card;
+      count++;
+      total++;
+    }
+    if (count > 0) early.push({ item, votes });
+  }
+  return early;
 }
 
 /** A stored room as the rules for fresh input allow it, or null when it can't be one. */
@@ -1497,7 +1800,22 @@ export function cleanRestoredRoom(raw: unknown): Room | null {
     const known = has(participants, uid) || (onTable && isValidUserId(uid));
     if (known && typeof card === 'string' && cards.includes(card)) votes[uid] = card;
   }
-  const flag = (key: Exclude<keyof RoomSettings, 'issueUrl'>): boolean => {
+  // Cast ahead on the current story by people who aren't in the room.
+  const aheadVotes: Record<string, string> = {};
+  for (const [uid, card] of Object.entries(isRecord(raw.aheadVotes) ? raw.aheadVotes : {})) {
+    if (Object.keys(aheadVotes).length >= MAX_PARTICIPANTS) break;
+    if (isValidUserId(uid) && !has(participants, uid) && !banned.includes(uid) && typeof card === 'string' && cards.includes(card)) aheadVotes[uid] = card;
+  }
+  // The cards of the vote before a re-vote: by id, or by placeholder.
+  const previous: Record<string, string> = {};
+  for (const [key, card] of Object.entries(isRecord(raw.previous) ? raw.previous : {})) {
+    if (Object.keys(previous).length >= MAX_PARTICIPANTS) break;
+    if ((isValidUserId(key) || /^v\d{1,2}$/.test(key)) && typeof card === 'string' && cards.includes(card)) previous[key] = card;
+  }
+  const revotes = storedCount(raw.revotes, MAX_REVOTES);
+  const queue = cleanStories(Array.isArray(raw.queue) ? raw.queue : []);
+  const earlyVotes = storedEarly(raw.earlyVotes, queue, cards, banned);
+  const flag = (key: Exclude<keyof RoomSettings, 'issueUrl' | 'cardBack'>): boolean => {
     const value = settings[key];
     return typeof value === 'boolean' ? value : DEFAULT_SETTINGS[key];
   };
@@ -1516,7 +1834,7 @@ export function cleanRestoredRoom(raw: unknown): Room | null {
     locked: raw.locked === true,
     createdAt: isTime(raw.createdAt) ? Math.min(raw.createdAt, now) : now,
     history: storedHistory(raw.history, deckType),
-    queue: cleanStories(Array.isArray(raw.queue) ? raw.queue : []),
+    queue,
     timerStartedAt: isTime(raw.timerStartedAt) && raw.timerStartedAt > 0 ? Math.min(raw.timerStartedAt, now) : null,
     timerAccumMs: isTime(raw.timerAccumMs) ? raw.timerAccumMs : 0,
     timerLimitMs: (TIMER_LIMITS_MS as readonly unknown[]).includes(raw.timerLimitMs) ? raw.timerLimitMs as number : null,
@@ -1528,7 +1846,13 @@ export function cleanRestoredRoom(raw: unknown): Room | null {
       closed: flag('closed'),
       reactions: flag('reactions'),
       issueUrl: cleanIssueUrl(settings.issueUrl) ?? '',
+      cardBack: isCardBack(settings.cardBack) ? settings.cardBack : 'classic',
     },
+    ...(revotes ? { revotes } : {}),
+    ...(Object.keys(previous).length > 0 ? { previous } : {}),
+    itemSince: isTime(raw.itemSince) && raw.itemSince > 0 ? Math.min(raw.itemSince, now) : now,
+    ...(earlyVotes.length > 0 ? { earlyVotes } : {}),
+    ...(Object.keys(aheadVotes).length > 0 ? { aheadVotes } : {}),
     // A room saved while rooms were kept by accounts (`savedBy`, gone with
     // them) is not kept: its host can keep it again and get an owner key.
     kept: raw.kept === true,

@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { useLanguage } from './LanguageProvider';
 import { localizedPath } from '@/lib/localePath';
 import { browserId } from '@/lib/browserId';
+import { roomSetupFromQuery } from '@/lib/roomLink';
 import { splitCardInput, limitCardInput, cleanCustomCards, type DeckType } from '@/lib/deck';
 import { ownedRooms, forgetOwnedRoom, type OwnedRoom } from '@/lib/ownedRooms';
 import { SiteHeader } from './SiteHeader';
@@ -201,6 +202,11 @@ export default function HomeView({ children }: { children: React.ReactNode }) {
     if (saved.name) setName(saved.name);
     if (saved.avatar) setAvatar(saved.avatar);
     setKeptRooms(ownedRooms());
+    // Opened through a link that sets the room up (/new?name=…&deck=…): the form is filled in, nothing is created.
+    const setup = roomSetupFromQuery(window.location.search);
+    if (setup.name) setRoomName(setup.name);
+    if (setup.deck) { setDeckType(setup.deck); setShowOptions(true); }
+    if (setup.cards) setCustomCards(setup.cards);
   }, []);
 
   async function forgetKeptRoom(room: OwnedRoom) {

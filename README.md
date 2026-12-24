@@ -28,6 +28,12 @@ change to the room over Server-Sent Events, and copies it to Redis.
 - **Real-time voting**: votes stay hidden until the reveal, then show consensus, a suggested estimate and the spread
 - **Story queue**: paste a list or import a CSV from Jira, Linear or a spreadsheet; export the results as CSV
   or Markdown, or share a short summary of the session
+- **Vote before the meeting**: play a card on any waiting story whenever it suits you; stories everyone already
+  agrees on are recorded in one step, and the meeting is spent on the rest
+- **Better decisions**: reference stories for every card, a second vote that says whether the team came closer,
+  and after the session the most debated stories, the typical time per story and the sprints the work will take
+- **Presentation view** for a shared screen, five card backs, and the result as an image for the team chat
+- **A link that sets a room up**: `/new?name=Sprint+42&deck=fibonacci` fills the form in (also `deck=custom&cards=S,M,L`)
 - **Shared timer** that counts up or down, plus chat, emoji reactions and nudges
 - **Host controls**: remove people, hand over the host role, run the round alone, close the room to newcomers;
   anonymous voting and auto-reveal
@@ -35,7 +41,8 @@ change to the room over Server-Sent Events, and copies it to Redis.
   any device
 - **7 languages**: English, Türkçe, Deutsch, Français, Italiano, العربية (right to left) and 中文
 - **Tools beside the room**: [printable cards](https://www.scrumpokerplay.com/printable-planning-poker-cards)
-  for any deck, a [sprint velocity calculator](https://www.scrumpokerplay.com/sprint-velocity-calculator), and
+  for any deck, a [sprint velocity calculator](https://www.scrumpokerplay.com/sprint-velocity-calculator), a
+  [sprint capacity calculator](https://www.scrumpokerplay.com/sprint-capacity-calculator), and
   a [guide for Jira issues](https://www.scrumpokerplay.com/jira-planning-poker)
 - **Light and dark theme**, keyboard shortcuts, accessibility checked with axe (WCAG 2.1 AA), installable as an
   app
@@ -92,7 +99,22 @@ Redis. The public site runs it on one server with [Shipwick](https://shipwick.co
 Rocket Loader off, or the room page's Content-Security-Policy blocks its scripts.
 [Deployment](docs/ARCHITECTURE.md#deployment) in the architecture notes has the commands for both.
 
-Running your own instance:
+### Your own instance
+
+Each release is published as an image, `ghcr.io/mertgundoganx/scrum-poker`, for linux/amd64 and linux/arm64.
+[`docker-compose.yml`](docker-compose.yml) runs it next to a Redis, with Docker and nothing else:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/mertgundoganx/scrum-poker/master/docker-compose.yml
+echo "ROOM_TOKEN_SECRET=$(openssl rand -base64 32)" > .env
+docker compose up -d    # http://127.0.0.1:3000
+```
+
+The app listens on the server's loopback only: put a reverse proxy with HTTPS in front of it. To build the image
+from the source instead, clone the repository and use `build: .` in `docker-compose.yml`, or follow the `docker`
+commands in [With Docker](docs/ARCHITECTURE.md#with-docker).
+
+What to know before you run it:
 
 - **One instance only**: rooms live in the process's memory. Grow with a bigger server.
 - **HTTPS is required**: in production the room cookie is `Secure`, so over plain HTTP nobody can join.
@@ -107,7 +129,7 @@ Running your own instance:
 app/(en)/          English pages and the room (/room/<code>)
 app/[lang]/        The same pages in the other six languages (/tr, /de/guide, …)
 app/api/rooms/     The room API
-app/tools/         The tools inside content pages (printable cards, velocity calculator)
+app/tools/         The tools inside content pages (printable cards, velocity and capacity calculators)
 lib/               Room state (store.ts), kept rooms, limits, security checks, translations
 test/              Unit tests of lib/
 proxy.ts           Guards in front of the API, and the room page's Content-Security-Policy

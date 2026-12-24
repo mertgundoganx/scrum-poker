@@ -16,7 +16,7 @@ function room(votes: Record<string, string>, changes: Partial<Room> = {}): Room 
     participants: Object.fromEntries(Object.entries(NAMES).map(([id, name]) => [id, { id, name, avatar: '' }])),
     currentItem: 'Checkout', votes, revealed: true, locked: true, createdAt: 0, history: [], queue: [],
     timerStartedAt: null, timerAccumMs: 0, banned: [],
-    settings: { autoReveal: false, anonymous: false, hostRuns: false, closed: false, reactions: true, issueUrl: '' },
+    settings: { autoReveal: false, anonymous: false, hostRuns: false, closed: false, reactions: true, issueUrl: '', cardBack: 'classic' },
     version: 1,
     ...changes,
   };
@@ -199,7 +199,7 @@ describe('roundView', () => {
   });
 
   test('who may run the round: anyone, unless the host keeps it; and anyone again while the host is away', () => {
-    const hostRuns = { autoReveal: false, anonymous: false, hostRuns: true, closed: false, reactions: true, issueUrl: '' };
+    const hostRuns = { autoReveal: false, anonymous: false, hostRuns: true, closed: false, reactions: true, issueUrl: '', cardBack: 'classic' as const };
     assert.equal(roundView(room({}), B).canRun, true);
     assert.equal(roundView(room({}, { settings: hostRuns }), B).canRun, false);
     assert.equal(roundView(room({}, { settings: hostRuns }), A).canRun, true);

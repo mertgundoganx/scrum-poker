@@ -188,3 +188,23 @@ export async function shareText(data: { title?: string; text?: string; url?: str
     return err instanceof DOMException && err.name === 'AbortError';
   }
 }
+
+/** Fill the screen with the page (the presentation view), where the browser allows it. */
+export function enterFullscreen(): void {
+  try {
+    void document.documentElement.requestFullscreen?.().catch(() => { /* not allowed here: the view works without it */ });
+  } catch { /* an old browser: the view works without it */ }
+}
+
+/** Leave full screen, if the page is in it. */
+export function leaveFullscreen(): void {
+  if (!document.fullscreenElement) return;
+  try {
+    void document.exitFullscreen?.().catch(() => { /* already left */ });
+  } catch { /* already left */ }
+}
+
+/** The picture drawer (shareImage.ts), fetched the first time someone shares one. */
+export function loadShareImage(): Promise<typeof import('./shareImage')> {
+  return import('./shareImage');
+}

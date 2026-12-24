@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import type { Room } from '@/lib/store';
 import { useLanguage } from '@/app/LanguageProvider';
 import { IconCheck } from '@/app/icons';
@@ -8,13 +9,15 @@ import { fill } from '@/lib/i18n';
 import { CardIndex, CardFace } from './cards';
 
 /** Our hand: the deck's cards to vote with. */
-export function Hand({ room, cards, effectiveVote, countdown, vote, unvote }: {
+export function Hand({ room, cards, effectiveVote, countdown, vote, unvote, children }: {
   room: Room;
   cards: string[];
   effectiveVote: string | undefined;
   countdown: number | null;
   vote: (card: string) => Promise<void>;
   unvote: () => Promise<void>;
+  /** Under the cards: the reference stories. */
+  children?: ReactNode;
 }) {
   const { t, locale } = useLanguage();
   const rt = ROOM_TEXT[locale] ?? ROOM_TEXT.en;
@@ -54,6 +57,7 @@ export function Hand({ room, cards, effectiveVote, countdown, vote, unvote }: {
           <IconCheck size={14} strokeWidth={3} className="text-accent-600 dark:text-accent-400" /> <span><strong className="text-slate-900 dark:text-slate-50"><CardFace card={effectiveVote} /></strong> {t.selected}</span>
         </p>
       )}
+      {children}
     </div>
   );
 }

@@ -100,6 +100,35 @@ Until the reveal everyone sees *who* has voted but only their own card; the serv
 After the reveal the cards are shown with names or, in an anonymous room, as a sorted list without names.
 Anonymous voting can't be switched off while the round has votes, so a card cast anonymously stays anonymous.
 
+### Votes cast ahead
+
+Anyone who votes can play a card on a story that is still waiting (`POST /api/rooms/<code>/early`), before the
+meeting or during it. The server keeps those cards per story (`earlyVotes`) and never sends them: a viewer gets
+`early`, the number of cards on each waiting story, their own card, and how many stories are agreed already
+(two or more cards, all the same, none of them `?` or the coffee cup). Whoever runs the round can record the
+agreed stories in one step, without a round. When a story comes up, its cards are dealt to the seats of the
+people in the room; a card of somebody who is not there is kept beside the seats (`aheadVotes`: counted while
+the cards are face down, shown without a name after the reveal, and moved to the seat if its owner arrives
+first). Editing a waiting story keeps its cards, removing it drops them, skipping the story on the table puts
+the unseen cards back with it, and changing the deck clears them all.
+
+### Re-votes, timings and what they are for
+
+A re-vote keeps the cards of the vote before it (`previous`, by id or, in an anonymous room, as a sorted list)
+so the result can say whether the team came closer (`compareRounds` in `lib/room/insights.ts`). A recorded round
+carries how often it was re-voted and how long the story was on the table (`revotes`, `ms`). From the history
+alone the page works out the most debated stories, the typical time per story, the reference stories of each
+card (stories with that final estimate) and, with a velocity typed in and kept on the device, how many sprints
+the agreed points are. Nothing of it is computed or stored on the server beyond those two numbers.
+
+### What only changes the look
+
+The card back is a room setting (`cardBack`, one of five, `lib/limits.ts`) and plain CSS variables on the room's
+root. The presentation view is the viewer's own: the table and the result, larger, in full screen where the
+browser allows it, without the hand, the queue's tools and the session panels. The result image is drawn on a
+canvas in the browser (`shareImage.ts`, loaded when asked for) and shared or saved from there; no image is ever
+made on the server.
+
 ## Identity
 
 There are no accounts. A participant id is a UUID the browser makes for itself (`crypto.randomUUID()`) and keeps
@@ -122,7 +151,9 @@ A team that meets every sprint wants the same link every time. Without accounts,
 holds its **owner key** (`lib/keptRooms.ts` on the server, `lib/ownedRooms.ts` in the browser):
 
 - Keeping a room (host only) creates a random 256-bit key. The server stores its SHA-256 hash with the room's code,
-  name, deck, settings, story queue and the last 50 results (story and agreed estimate; no names, no votes), and
+  name, deck, settings, story queue, the cards already played on waiting stories (votes cast ahead and face-down
+  cards on the table, by browser id, without names) and the last 50 results (story and agreed estimate; no
+  names, no votes), and
   hands the key out once; the browser keeps it in local storage. A Lua script stores the room and indexes it in
   `kept:index` in one step, so two hosts can't both keep a room and there are never more than 5,000 kept rooms.
 - The **owner link** is `/room/<code>#owner=<key>`. The key is in the URL fragment, which browsers never send, so it
@@ -135,7 +166,9 @@ holds its **owner key** (`lib/keptRooms.ts` on the server, `lib/ownedRooms.ts` i
   A later host without the key can neither change nor drop the kept room, and their changes are not written to it;
   an owner's are, at most once a second (the room as the owner's last change left it, even if they handed the host
   role on in that second). When an owner arrives, the issue link goes back to the kept one (a link everyone clicks
-  is worth faking while the owner is away).
+  is worth faking while the owner is away). Cards on waiting stories are the one thing anyone's action writes
+  (`syncKeptVotes`): that is what lets a team vote before the meeting and close the tab. A story still face down
+  when everyone leaves goes back to the front of the stored queue with its cards.
 - A kept room lives **30 days** after it is kept; each time its owner comes back with the key it has **180 days**
   again (opening its link without the key doesn't count), so kept rooms nobody returns to clear themselves. It is
   deleted at once when its owner stops keeping it. A lost key can't be recovered: there is no account to recover it
@@ -244,6 +277,7 @@ are in `lib/store.ts` and `lib/keptRooms.ts`, the rate limits in the routes and 
 | Custom deck | 2 to 20 different cards of up to 4 characters |
 | People in a room | 50 |
 | Story queue / round history / chat kept | 100 stories / 50 rounds (and about 48 KB) / 30 messages |
+| Votes cast ahead | 1,000 cards per room |
 | Open event streams | 5 per person, 150 per room, 100 per address, 500 per network, 6,000 in total; 512 KB unread per stream |
 | Live rooms | 2,000 per server, 20 opened from one address, 100 from one network |
 | Kept rooms | 5,000 per server; 30 days, then 180 days after each time the owner comes back; the last 50 results |
@@ -304,9 +338,10 @@ Rate limits (sliding windows, in memory; "network" is an IPv4 /24 or an IPv6 /48
 - **Redirects.** `proxy.ts` redirects old `?lang=` links to the language's address. Every old address takes one
   redirect: `next.config.ts` turns off Next's own trailing-slash redirect (`skipTrailingSlashRedirect`) and handles
   `/en`, trailing slashes, the bare domain and the old `/auth` pages itself. The landing pages' paths and dates live
-  in `app/landingPages.ts`, which the pages and the sitemap both read. Two landing pages carry a tool that runs
+  in `app/landingPages.ts`, which the pages and the sitemap both read. Three landing pages carry a tool that runs
   in the page and sends nothing: printable cards (`app/tools/PrintableCards.tsx`, with a print style sheet in
-  `globals.css`) and the velocity calculator (`app/tools/VelocityCalculator.tsx`, `lib/tools/velocity.ts`).
+  `globals.css`), the velocity calculator (`app/tools/VelocityCalculator.tsx`, `lib/tools/velocity.ts`) and the
+  capacity calculator (`app/tools/CapacityCalculator.tsx`, `lib/tools/capacity.ts`).
 - **A room's link preview** (the room page's metadata) is an invitation that names neither the room nor its code:
   the link is pasted into chats that reach further than the room. The tab is named after the room by the page itself.
 - **Styling**: Tailwind CSS 4 with the palette in `app/globals.css`: bright paper (`slate-*`, warm greys from
@@ -371,7 +406,41 @@ the running replica without ending its rooms (see [Deploys](#deploys)). The heal
 ### With Docker
 
 The [`Dockerfile`](../Dockerfile) builds a self-contained image (Next's standalone output) that runs as a non-root
-user on port 3000:
+user on port 3000. Each release is published as `ghcr.io/mertgundoganx/scrum-poker`, for linux/amd64 and
+linux/arm64, with these tags:
+
+| Tag | Points at |
+|---|---|
+| `2.1.0` | That release, and it stays there |
+| `2.1` | The newest release of 2.1 |
+| `latest` | The newest release |
+
+A prerelease gets its full version only.
+
+**With Compose.** [`docker-compose.yml`](../docker-compose.yml) runs the published image and a Redis, set up like
+the public site: read-only file systems, no capabilities, no root, a named volume for Redis. It needs the file and
+a secret, not the repository:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/mertgundoganx/scrum-poker/master/docker-compose.yml
+echo "ROOM_TOKEN_SECRET=$(openssl rand -base64 32)" > .env
+docker compose up -d
+```
+
+Compose refuses to start without `ROOM_TOKEN_SECRET`. The app is published on `127.0.0.1:3000` only, for the
+reverse proxy in front of it (see [Running your own instance](#running-your-own-instance)). To stay on one version,
+replace `latest` in the file with a version tag; to update, `docker compose pull && docker compose up -d`. To run
+your own build, replace the `image:` line of the app with `build: .`, in a clone of the repository.
+
+**Where the image comes from.** The [`Image`](../.github/workflows/image.yml) workflow builds and pushes it when a
+release is published, with a signed build provenance attestation: a record of the commit and the workflow run that
+built it. Check it with the GitHub CLI:
+
+```bash
+gh attestation verify oci://ghcr.io/mertgundoganx/scrum-poker:2.1.0 --repo mertgundoganx/scrum-poker
+```
+
+**By hand.** The same with `docker` alone, from a clone:
 
 ```bash
 docker build -t scrum-poker .
@@ -383,7 +452,8 @@ docker run -d --name scrum-poker --network sp -p 3000:3000 --env-file .env \
 ```
 
 The append-only file keeps kept rooms across Redis restarts, and `volatile-ttl` makes them the last thing evicted
-when memory runs short.
+when memory runs short. Here the app's port is published on every address of the host: publish it as
+`-p 127.0.0.1:3000:3000` when a reverse proxy on the same host is in front.
 
 ### Running your own instance
 
@@ -425,7 +495,7 @@ app/
   blog/articles.ts          Every blog article: its content per language, related posts, dates
   sitemap.ts                The sitemap: every page in every language
   manifest.ts               The English web app manifest; [lang]/manifest.webmanifest/ serves the others
-  tools/                    Tools inside content pages: printable cards, velocity calculator
+  tools/                    Tools inside content pages: printable cards, velocity and capacity calculators
   global-not-found.tsx      The 404 page
 lib/
   store.ts                  Rooms: state, actions, presence, broadcasting, Redis persistence, deploy handover
@@ -448,7 +518,7 @@ lib/
   logTag.ts                 Room codes and participant ids as the logs carry them: keyed tags
   eventStream.ts            The body of an event stream, with a bound on what waits to be read
   webManifest.ts            The web app manifest in each language
-  tools/                    The arithmetic of the tools in content pages (velocity)
+  tools/                    The arithmetic of the tools in content pages (velocity, capacity)
   translations.ts           The languages, and loading a dictionary in the browser
   locales/                  Interface text, one file per language
   dictionaries.ts           Which interface text each page sends to the browser
@@ -465,4 +535,5 @@ test/                       Unit tests of lib/ (Node's test runner; doubles/ sta
 e2e/                        Playwright tests (end-to-end, accessibility, layout audit)
 scripts/                    React Compiler check, load test, page weight, unit test setup
 Dockerfile, shipwick.yaml   The image, and the production deployment
+docker-compose.yml          The published image and a Redis, for your own instance
 ```
