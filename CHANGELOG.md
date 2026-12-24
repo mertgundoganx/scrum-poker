@@ -4,7 +4,7 @@ What changed for the people who use the site and for those who run their own ins
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org)
 as far as it fits an application: a major version changes what an instance needs to run.
 
-## [2.1.0] - Unreleased
+## [2.1.0] - 2026-12-24
 
 Planning that starts before the meeting and says more after it, and an image of the application to run anywhere.
 
