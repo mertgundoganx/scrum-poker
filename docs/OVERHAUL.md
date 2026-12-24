@@ -139,3 +139,18 @@ Ordered by effect for the effort. The numbered claims of the brief are marked *c
 
   For the deploy: the Redis bump takes effect only with `shipwick deploy redis`; a routine `shipwick deploy
   scrum-poker` leaves the running 8.10.3 alone.
+- **Stage 2, unit tests.** `pnpm test:unit`: 221 tests of the logic in `lib/`, in a third of a second, with no new
+  dependency (Node's test runner runs the TypeScript as it is; `scripts/test-hooks.mjs` resolves `@/…` and stands in
+  for the Next request APIs). They cover the text and deck rules, every room action and refusal, what a viewer is
+  sent, presence and its grace periods, `cleanRestoredRoom`, statistics and the suggested estimate, import and
+  export, rate limits and code guessing, the client address, the room cookie and the request helpers. CI runs them
+  before the build.
+
+  The statistics, exports and name tags moved out of `RoomClient.tsx` into `lib/room/` unchanged, so they could be
+  tested (3,543 → 3,254 lines).
+
+  Noticed while writing them, behaviour left as it is:
+  - Halfway between two T-shirt sizes the suggestion is the smaller size (S and XL give M), while halfway between
+    two numbers it is the larger card (5 and 8 give 8).
+  - A lock request after a reveal that followed a countdown answers with the room, not `round_changed`: the room is
+    still marked locked. Harmless (nothing changes), but not what the error table says.

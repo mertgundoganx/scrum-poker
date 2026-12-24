@@ -32,12 +32,14 @@ Follow the [Quick start](README.md#quick-start) in the README: Node.js 26 or lat
 ## Making a change
 
 1. Create a branch from `master`.
-2. Make the change, with an end-to-end test in `e2e/` where it changes behaviour.
+2. Make the change, with a test where it changes behaviour: a unit test in `test/` for logic in `lib/`, an
+   end-to-end test in `e2e/` for what people see and what the API answers.
 3. Run the same checks as CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
 
    ```bash
    pnpm typecheck
    pnpm lint
+   pnpm test:unit
    pnpm check:compiler
    pnpm build
    # start the build on port 3100 first, see "Running the tests" below
@@ -48,6 +50,14 @@ Follow the [Quick start](README.md#quick-start) in the README: Node.js 26 or lat
 4. Open a pull request.
 
 ## Running the tests
+
+**Unit tests** (`pnpm test:unit`, [`test/`](test)) cover the logic in `lib/` and run in under a second, with nothing
+else running: the text and deck rules, every room action and its refusals, what a viewer is sent, presence and its
+grace periods, rooms read back from storage, statistics, import and export, rate limits, the client address and the
+room cookie. They use Node's own test runner and run the TypeScript as it is; `scripts/test-hooks.mjs` resolves
+`@/…` imports and stands in for the Next request APIs (`test/doubles/next.ts`). Time is the test's to move
+(`mock.timers`), so a 90-second grace period takes no time to test. A module is testable this way when it needs no
+browser and no JSX: keep logic in `lib/`, out of components.
 
 The Playwright tests run against a **running production build** on `http://localhost:3100`; set `E2E_BASE_URL`
 to test another server. Give it a Redis of its own, so test rooms don't mix with your development ones:
@@ -82,7 +92,7 @@ pnpm test:layout
   ```
 
 CI runs on every push to `master` and every pull request, with Redis: one job runs `pnpm typecheck`, `pnpm lint`,
-`pnpm check:compiler`, `pnpm build` and `pnpm test:e2e`; a second job builds and runs `pnpm test:layout`.
+`pnpm test:unit`, `pnpm check:compiler`, `pnpm build` and `pnpm test:e2e`; a second job builds and runs `pnpm test:layout`.
 
 ## Code conventions
 
@@ -203,4 +213,5 @@ again, go through `cleanRestoredRoom()` in `lib/store.ts`; extend it there.
   (light and dark theme, phone and desktop).
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org):
   `feat: …`, `fix: …`, `perf: …`, `docs: …`, `chore: …`, with the reason in the body when it isn't obvious.
-- All CI checks must pass: type check, lint, React Compiler check, build, end-to-end tests and the layout audit.
+- All CI checks must pass: type check, lint, unit tests, React Compiler check, build, end-to-end tests and the
+  layout audit.

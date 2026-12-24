@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    name: Type check, lint, build and end-to-end tests
+    name: Type check, lint, unit tests, build and end-to-end tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -49,6 +49,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: pnpm test:unit
       - run: pnpm check:compiler
       - run: pnpm build
 

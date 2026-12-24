@@ -386,6 +386,8 @@ lib/
   deck.ts                   Decks and text cleaning (shared by server and browser)
   confusables.ts            Which names read alike
   storyImport.ts            Reading pasted or imported stories (CSV) in the browser
+  room/                     What the room page works out itself: statistics and the suggested estimate
+                            (stats.ts), exports (export.ts), name tags for look-alike names (names.ts)
   inlineScripts.ts          Our inline scripts (theme, service worker, owner key), allowed by hash on the room page
   logger.ts                 Logging (pino), without room content
   translations.ts           The languages, and loading a dictionary in the browser
@@ -400,7 +402,8 @@ proxy.ts                    Guards in front of the API (body size, cross-site, c
                             Content-Security-Policy, old ?lang= links
 next.config.ts              The other pages' Content-Security-Policy and security headers, redirects
 public/sw.js                The service worker
+test/                       Unit tests of lib/ (Node's test runner; doubles/ stands in for Next's request APIs)
 e2e/                        Playwright tests (end-to-end, accessibility, layout audit)
-scripts/                    React Compiler check, load test
+scripts/                    React Compiler check, load test, page weight, unit test setup
 Dockerfile, shipwick.yaml   The image, and the production deployment
 ```

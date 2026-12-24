@@ -33,6 +33,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "check:compiler": "node scripts/check-compiler.mjs",
+    "test:unit": "node --import ./scripts/test-hooks.mjs --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"test/**/*.test.ts\"",
     "test:e2e": "playwright test --project=desktop --project=mobile",
     "test:layout": "playwright test --project=layout"
   },

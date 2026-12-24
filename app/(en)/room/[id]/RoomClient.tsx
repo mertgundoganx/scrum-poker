@@ -5,8 +5,11 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import type { Room, DeckType, Participant, ChatMessage, RoundHistory } from '@/lib/store';
-import { getCards, cardValue, splitCardInput, limitCardInput, cleanCustomCards, cutText } from '@/lib/deck';
+import { cardValue, splitCardInput, limitCardInput, cleanCustomCards, cutText } from '@/lib/deck';
 import { nameSkeleton } from '@/lib/confusables';
+import { initialOf, lookalikeIds, nameTagOf, taggedName } from '@/lib/room/names';
+import { TSHIRT_ORDER, formatNum, roundResult, roundView, sessionStats } from '@/lib/room/stats';
+import { resultsTable, trackerCsv } from '@/lib/room/export';
 import { AVATARS, MAX_CARD, MAX_CHAT, MAX_CUSTOM_CARDS, MAX_NAME, MAX_QUEUE, MAX_STORY, MIN_CUSTOM_CARDS, REACTIONS, TIMER_LIMITS_MS } from '@/lib/limits';
 import type { ParsedStories } from '@/lib/storyImport';
 import { browserId, newBrowserId } from '@/lib/browserId';
@@ -32,11 +35,6 @@ const ConfirmDialog = dynamic(() => import('@/app/ConfirmDialog').then(m => m.Co
 
 const AVATAR_PRESETS = AVATARS;
 
-/** First letter, upper-cased the way the language does it (Turkish i → İ); never half an emoji. */
-function initialOf(name: string, locale: string): string {
-  return Array.from(name.trim())[0]?.toLocaleUpperCase(locale) ?? '';
-}
-
 function Avatar({ p, size = 'md' }: { p: Participant; size?: 'xs' | 'sm' | 'md' | 'lg' }) {
   const { locale } = useLanguage();
   const sz = size === 'xs' ? 'w-6 h-6 text-xs' : size === 'sm' ? 'w-8 h-8 text-sm' : size === 'lg' ? 'w-14 h-14 text-2xl' : 'w-10 h-10 text-base';
@@ -48,42 +46,6 @@ function Avatar({ p, size = 'md' }: { p: Participant; size?: 'xs' | 'sm' | 'md' 
       {initialOf(p.name, locale)}
     </div>
   );
-}
-
-// A name tag's characters: none that pass for another (0/O, 1/I/l, 2/Z, 5/S, 6/G, 8/B).
-const TAG_CHARS = 'ACDEFHJKMNPRTUVWXY3479';
-
-/** Three characters from someone's id (FNV-1a): the same on every screen, for as long as they're in the room. */
-function nameTagOf(id: string): string {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193);
-  h >>>= 0;
-  let tag = '';
-  for (let i = 0; i < 3; i++) {
-    tag += TAG_CHARS[h % TAG_CHARS.length];
-    h = Math.floor(h / TAG_CHARS.length);
-  }
-  return tag;
-}
-
-/** Of these people (id, name as shown), the ones whose name reads like someone else's. */
-function lookalikeIds(people: Iterable<readonly [string, string]>): Set<string> {
-  const bySkeleton = new Map<string, Set<string>>();
-  for (const [id, name] of people) {
-    const key = nameSkeleton(name);
-    if (!key) continue;
-    const ids = bySkeleton.get(key) ?? new Set<string>();
-    ids.add(id);
-    bySkeleton.set(key, ids);
-  }
-  const out = new Set<string>();
-  for (const ids of bySkeleton.values()) if (ids.size > 1) ids.forEach(id => out.add(id));
-  return out;
-}
-
-/** A name with its tag, for labels ("Remove: Aleyna (K3F)"), when the name alone could be two people. */
-function taggedName(name: string, id: string, lookalikes: Set<string>): string {
-  return lookalikes.has(id) ? `${name} (${nameTagOf(id)})` : name;
 }
 
 /** The tag after a name that reads like someone else's: two Aleynas become Aleyna K3F and Aleyna 7TW. */
@@ -214,7 +176,6 @@ function flyUpAtSeat(el: HTMLElement | null) {
 // hides overflow both ways): a link's taller tap area (linkify) still takes touches above and below.
 const STORY_LINE = 'overflow-x-clip text-ellipsis whitespace-nowrap';
 
-const ISSUE_KEY = /\b[A-Z][A-Z0-9]+-\d+\b/;
 // A web address or an issue key (ABC-123), whichever comes first.
 const LINKABLE = /(https?:\/\/[^\s<>"']+)|\b([A-Z][A-Z0-9]+-\d+)\b/g;
 
@@ -245,31 +206,6 @@ function linkify(text: string, issueUrl: string): React.ReactNode[] {
   }
   if (last < text.length) out.push(text.slice(last));
   return out;
-}
-
-/** The story split for trackers: its first issue key, and the rest of the text. */
-function splitIssueKey(story: string): { key: string; summary: string } {
-  const key = story.match(ISSUE_KEY)?.[0] ?? '';
-  if (!key) return { key, summary: story };
-  const summary = story.replace(key, '').replace(/\(\s*\)|\[\s*\]/g, '').replace(/^[\s:·–—-]+/, '').replace(/\s{2,}/g, ' ').trim();
-  return { key, summary };
-}
-
-function median(nums: number[]): number | null {
-  if (!nums.length) return null;
-  const sorted = [...nums].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
-
-/** A number for people: whole numbers as they are, others with one decimal. */
-function formatNum(n: number): string {
-  return Number.isInteger(n) ? String(n) : n.toFixed(1);
-}
-
-/** The numeric cards of a round (½ counts as 0.5; ?, ☕ and sizes don't count). */
-function numericVotes(r: RoundHistory): number[] {
-  return Object.values(r.votes).map(v => cardValue(v.card)).filter(n => !isNaN(n));
 }
 
 /** Hand the browser a file to save. */
@@ -402,30 +338,6 @@ function revealChipClass(card: string, result: string | null): string {
   return card === result ? 'pc-match' : '';
 }
 
-const TSHIRT_ORDER: Record<string, number> = { Z: 0, T: 1, XXS: 2, XS: 3, S: 4, M: 5, L: 6, XL: 7, XXL: 8, XXXL: 9 };
-const TSHIRT_LABEL: Record<number, string> = Object.entries(TSHIRT_ORDER).reduce((m, [k, v]) => { m[v] = k; return m; }, {} as Record<number, string>);
-
-function tshirtAvgLabel(avg: number): string {
-  // Find closest t-shirt size
-  const sizes = Object.entries(TSHIRT_ORDER).sort((a, b) => a[1] - b[1]);
-  let closest = sizes[0];
-  for (const s of sizes) {
-    if (Math.abs(s[1] - avg) < Math.abs(closest[1] - avg)) closest = s;
-  }
-  return closest[0];
-}
-
-const SPECIAL_CARDS = new Set(['?', '☕']);
-
-/**
- * One CSV field: always quoted, and a leading = + - @ (or tab / CR) is
- * defused with an apostrophe, so a story can't run as a spreadsheet formula.
- */
-function csvField(value: string): string {
-  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
 // Parsing and storage helpers live outside the component: the React Compiler
 // can't optimize a component whose body has these try/catch shapes.
 
@@ -541,74 +453,9 @@ function loadStoryImport(): Promise<typeof import('@/lib/storyImport')> {
   return import('@/lib/storyImport').then(m => (storyImport = m));
 }
 
-/** A Markdown table cell: backslashes and pipes escaped (backslashes first, so "\|" can't end the cell), line breaks flattened. */
-function mdCell(value: string): string {
-  return value.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
-}
-
-/**
- * A finished round's result: the average (nearest size for T-shirts), or the
- * most common real card for non-numeric decks.
- */
-function roundResult(r: RoundHistory): string {
-  const votes = Object.values(r.votes).map(v => v.card);
-  const mode = freqEntries(votes).find(([v]) => !SPECIAL_CARDS.has(v))?.[0] ?? votes[0] ?? '';
-  if (r.deckType === 'tshirt') {
-    const sizes = votes.filter(c => c in TSHIRT_ORDER);
-    return sizes.length > 0 ? tshirtAvgLabel(sizes.reduce((s, c) => s + TSHIRT_ORDER[c], 0) / sizes.length) : mode;
-  }
-  const nums = votes.map(cardValue).filter(n => !isNaN(n));
-  return nums.length ? (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1) : mode;
-}
-
-/** Who voted what, for exports ("Ayla: 5; Baran: 8"; just the cards in anonymous rounds). */
-function voteList(r: RoundHistory): string {
-  return Object.values(r.votes).map(v => (v.name ? `${v.name}: ${v.card}` : v.card)).join('; ');
-}
-
 /** Copy to the clipboard; the clipboard API is missing outside secure contexts. */
 function copyText(text: string, onCopied: () => void) {
   navigator.clipboard?.writeText(text).then(onCopied).catch(() => { /* copy failed – nothing to show */ });
-}
-
-// Frequency entries sorted by count desc, with ? and ☕ pushed to the end on ties.
-function freqEntries(vals: string[]): [string, number][] {
-  const freq: Record<string, number> = {};
-  vals.forEach(v => { freq[v] = (freq[v] ?? 0) + 1; });
-  return Object.entries(freq).sort((a, b) => {
-    if (b[1] !== a[1]) return b[1] - a[1];
-    const aSpecial = SPECIAL_CARDS.has(a[0]) ? 1 : 0;
-    const bSpecial = SPECIAL_CARDS.has(b[0]) ? 1 : 0;
-    return aSpecial - bSpecial;
-  });
-}
-
-function calcStats(votes: Record<string, string>, deckType: DeckType) {
-  const vals = Object.values(votes);
-  if (!vals.length) return null;
-  // T-shirt deck: ordinal average / min / max (as size labels) + frequency
-  if (deckType === 'tshirt') {
-    const mapped = vals.filter(v => v in TSHIRT_ORDER).map(v => TSHIRT_ORDER[v]);
-    const tshirtAvg = mapped.length > 0 ? mapped.reduce((a, b) => a + b, 0) / mapped.length : null;
-    return {
-      type: 'freq' as const,
-      top: freqEntries(vals),
-      tshirtAvg: tshirtAvg !== null ? tshirtAvgLabel(tshirtAvg) : null,
-      tshirtMin: mapped.length > 0 ? TSHIRT_LABEL[Math.min(...mapped)] : null,
-      tshirtMax: mapped.length > 0 ? TSHIRT_LABEL[Math.max(...mapped)] : null,
-    };
-  }
-  // Numeric decks (fibonacci, powers, and numeric custom decks):
-  // treat as numeric when every non-special vote is a number.
-  const nonSpecial = vals.filter(v => !SPECIAL_CARDS.has(v));
-  const nums = nonSpecial.map(cardValue).filter(n => !isNaN(n));
-  if (nonSpecial.length > 0 && nums.length === nonSpecial.length) {
-    const avg = nums.reduce((a, b) => a + b, 0) / nums.length;
-    const allNumeric = nonSpecial.length === vals.length; // no ? / ☕ present
-    return { type: 'numeric' as const, avg: avg.toFixed(1), min: Math.min(...nums), max: Math.max(...nums), median: median(nums) ?? 0, allNumeric };
-  }
-  // Non-numeric custom deck (or all special votes): frequency only
-  return { type: 'freq' as const, top: freqEntries(vals), tshirtAvg: null, tshirtMin: null, tshirtMax: null };
 }
 
 interface LocalUser { id: string; name: string; avatar: string; }
@@ -1878,38 +1725,13 @@ export default function RoomClient({ roomId, roomName }: {
   /** Copy the session's rounds: CSV for spreadsheets, Markdown for tickets and wikis. */
   function exportResults(format: 'csv' | 'md') {
     if (!room) return;
-    const rows = room.history.map((r, i) => ({
-      story: roundLabel(r, i),
-      final: r.final ?? '',
-      result: roundResult(r),
-      votes: voteList(r),
-    }));
-    const head = [t.colStory, t.colFinal, t.colResult, t.colVotes];
-    const text = format === 'csv'
-      ? [head, ...rows.map(r => [r.story, r.final, r.result, r.votes])].map(row => row.map(csvField).join(',')).join('\n')
-      : [`| ${head.map(mdCell).join(' | ')} |`, '| --- | --- | --- | --- |',
-        ...rows.map(r => `| ${[r.story, r.final || '—', r.result, r.votes].map(mdCell).join(' | ')} |`)].join('\n');
+    const text = resultsTable(room.history, format, [t.colStory, t.colFinal, t.colResult, t.colVotes], roundLabel);
     copyText(text, () => { setExportCopied(format); setTimeout(() => setExportCopied(null), 2000); });
   }
-  /**
-   * The session as a CSV file for trackers. The column names stay English
-   * (what Jira's importer maps); Story Points only when the final is a number.
-   */
+  /** The session as a CSV file for trackers (see trackerCsv). */
   function downloadCsv() {
     if (!room) return;
-    const rows = room.history.map((r, i) => {
-      const { key, summary } = splitIssueKey(roundLabel(r, i));
-      const final = r.final ?? '';
-      const points = cardValue(final);
-      const nums = numericVotes(r);
-      const mid = median(nums);
-      return [key, summary, final && !isNaN(points) ? String(points) : '', final,
-        nums.length ? formatNum(nums.reduce((a, b) => a + b, 0) / nums.length) : '', mid === null ? '' : formatNum(mid), voteList(r)];
-    });
-    const text = [['Issue key', 'Summary', 'Story Points', 'Final', 'Average', 'Median', 'Votes'], ...rows]
-      .map(row => row.map(csvField).join(',')).join('\r\n');
-    // The BOM tells Excel the file is UTF-8.
-    saveFile(`scrum-poker-${room.id}-${localDate()}.csv`, `\uFEFF${text}\r\n`, 'text/csv;charset=utf-8');
+    saveFile(`scrum-poker-${room.id}-${localDate()}.csv`, trackerCsv(room.history, roundLabel), 'text/csv;charset=utf-8');
   }
   /** A round's story, or "Round n" when it had none. */
   function roundLabel(r: RoundHistory, index: number): string {
@@ -1927,120 +1749,10 @@ export default function RoomClient({ roomId, roomName }: {
   }
 
   // Dashboard analytics — expensive, recompute only when history changes
-  const dashboard = useMemo(() => {
-    const h = room?.history ?? [];
-    if (h.length === 0) return null;
-    const totalRounds = h.length;
-
-    const allNums: number[] = [];
-    h.forEach(r => allNums.push(...numericVotes(r)));
-    const avgEst = allNums.length ? (allNums.reduce((a, b) => a + b, 0) / allNums.length).toFixed(1) : null;
-
-    const consensusRounds = h.filter(r => {
-      const cards = Object.values(r.votes).map(v => v.card).filter(c => c !== '?' && c !== '☕');
-      return cards.length > 1 && new Set(cards).size === 1;
-    }).length;
-    const consensusRate = totalRounds > 0 ? Math.round((consensusRounds / totalRounds) * 100) : 0;
-
-    // Counted per person, not per name (two Aleynas are two voters); anonymous rounds have no names.
-    const voterCount: Record<string, { name: string; count: number }> = {};
-    h.forEach(r => Object.entries(r.votes).forEach(([uid, v]) => {
-      if (v.name) voterCount[uid] = { name: v.name, count: (voterCount[uid]?.count ?? 0) + 1 };
-    }));
-    const topEntry = Object.entries(voterCount).sort((a, b) => b[1].count - a[1].count)[0];
-    const voterLookalikes = lookalikeIds(Object.entries(voterCount).map(([uid, v]) => [uid, v.name] as const));
-    const topVoter = topEntry ? { id: topEntry[0], name: topEntry[1].name, tagged: voterLookalikes.has(topEntry[0]) } : null;
-
-    const numericRounds = h.filter(r => numericVotes(r).length > 0).slice(-8);
-    const avgs = numericRounds.map(r => {
-      const nums = numericVotes(r);
-      return nums.reduce((a, b) => a + b, 0) / nums.length;
-    });
-    const maxAvg = avgs.length ? Math.max(...avgs) : 0;
-
-    // What the team agreed on: the stories with a final estimate, and their points.
-    const finals = h.filter(r => r.final);
-    const agreedPoints = finals.map(r => cardValue(r.final ?? '')).filter(n => !isNaN(n));
-    const agreedTotal = agreedPoints.length ? formatNum(agreedPoints.reduce((a, b) => a + b, 0)) : null;
-
-    return { totalRounds, avgEst, consensusRate, topVoter, numericRounds, avgs, maxAvg, agreedTotal, estimated: finals.length };
-  }, [room?.history]);
+  const dashboard = useMemo(() => sessionStats(room?.history ?? []), [room?.history]);
 
   // Memoized derived values — avoid re-computing on unrelated state changes
-  const derived = useMemo(() => {
-    if (!room || !user) return null;
-    const deckType = (room.deckType ?? 'fibonacci') as DeckType;
-    const participants = Object.values(room.participants ?? {});
-    const voters = participants.filter(p => !p.spectator);
-    const isMeSpectator = Boolean(room.participants[user.id]?.spectator);
-    const myVote = room.votes[user.id];
-    const votedCount = Object.keys(room.votes ?? {}).length;
-    // The revealed cards: per person, or in anonymous rooms just the cards.
-    const anonymous = Boolean(room.anonymousVotes);
-    const voteRecord: Record<string, string> = room.anonymousVotes
-      ? Object.fromEntries(room.anonymousVotes.map((v, i) => [`a${i}`, v]))
-      : room.votes;
-    const stats = room.revealed ? calcStats(voteRecord, deckType) : null;
-    const cards = getCards(room);
-    const allVoted = voters.length > 0 && votedCount === voters.length;
-    const isConsensus = !!(stats && votedCount > 1 && (
-      (stats.type === 'numeric' && stats.min === stats.max && stats.allNumeric) ||
-      (stats.type === 'freq' && stats.top.length === 1 && stats.top[0][0] !== '?' && stats.top[0][0] !== '☕')
-    ));
-    const isCreator = room.creatorId === user.id;
-    // Suggested estimate — computed for every deck type so all decks are consistent.
-    let suggested: string | null = null;
-    if (room.revealed && stats) {
-      if (stats.type === 'numeric') {
-        // Nearest numeric deck card to the average (ties round up).
-        const avgNum = Number(stats.avg);
-        const numericCards = cards
-          .map(c => ({ c, n: cardValue(c) }))
-          .filter(({ n }) => !isNaN(n));
-        if (numericCards.length && !isNaN(avgNum)) {
-          let best = numericCards[0];
-          for (const cand of numericCards) {
-            const d = Math.abs(cand.n - avgNum);
-            const bd = Math.abs(best.n - avgNum);
-            if (d < bd || (d === bd && cand.n > best.n)) best = cand;
-          }
-          suggested = best.c;
-        }
-      } else if (deckType === 'tshirt') {
-        // Nearest size to the average (same idea, mapped onto the size scale).
-        suggested = stats.tshirtAvg;
-      } else {
-        // Non-numeric custom deck: the most-voted card (mode), ignoring ? / ☕.
-        const topReal = stats.top.find(([v]) => !SPECIAL_CARDS.has(v));
-        suggested = topReal ? topReal[0] : null;
-      }
-    }
-    // The headline result: the agreed card (as played: ½, not 0.5), else the suggested one.
-    const heroValue = !stats ? null : isConsensus
-      ? (stats.type === 'numeric' ? (Object.values(voteRecord).find(v => !SPECIAL_CARDS.has(v)) ?? String(stats.min)) : (stats.top[0] ? stats.top[0][0] : null))
-      : suggested;
-    // Cards the team may settle on: those played (in deck order), plus the suggestion;
-    // "More…" opens the rest of the deck.
-    const deckFinals = cards.filter(c => !SPECIAL_CARDS.has(c));
-    const finalOptions = !stats ? [] : deckFinals.filter(c => Object.values(voteRecord).includes(c) || c === heroValue);
-    // Whoever played the lowest and the highest card says why, when they are
-    // at least two cards apart and the round had three numeric votes or more.
-    let outliers: { low: string; high: string } | null = null;
-    if (stats?.type === 'numeric' && !anonymous) {
-      const played = Object.values(voteRecord).filter(v => !isNaN(cardValue(v)));
-      if (played.length >= 3) {
-        const low = played.reduce((a, b) => (cardValue(b) < cardValue(a) ? b : a));
-        const high = played.reduce((a, b) => (cardValue(b) > cardValue(a) ? b : a));
-        if (cards.indexOf(high) - cards.indexOf(low) >= 2) outliers = { low, high };
-      }
-    }
-    // The host can keep the round to themself; while they're away anyone runs it (as the server does).
-    const host = room.participants[room.creatorId];
-    const canRun = !room.settings?.hostRuns || isCreator || !host || Boolean(host.away);
-    // People whose names read alike: each gets a tag beside the name.
-    const lookalikes = lookalikeIds(participants.map(p => [p.id, p.name] as const));
-    return { deckType, participants, voters, isMeSpectator, myVote, votedCount, stats, cards, allVoted, isConsensus, isCreator, suggested, anonymous, voteRecord, heroValue, finalOptions, deckFinals, outliers, canRun, lookalikes };
-  }, [room, user]);
+  const derived = useMemo(() => (room && user ? roundView(room, user.id) : null), [room, user]);
 
   // The chat's authors as their messages name them, and the people here now: a
   // message from one of two Aleynas says which (one may have left, or renamed).

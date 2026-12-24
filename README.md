@@ -65,13 +65,14 @@ stops. With it, rooms survive a restart: start one with `docker run -d -p 6379:6
 |---|---|
 | `pnpm typecheck` | TypeScript, in strict mode |
 | `pnpm lint` | ESLint |
+| `pnpm test:unit` | Unit tests of the logic in `lib/`: text and deck rules, room state, statistics, import and export, limits, the room cookie (under a second) |
 | `pnpm check:compiler` | That the React Compiler optimizes every component and hook in `app/` |
 | `pnpm test:e2e` | Playwright end-to-end tests on desktop and phone: rooms, the API, kept rooms, every page, accessibility |
 | `pnpm test:layout` | Layout audit of every page and the room, 320 to 1536 px wide (slow) |
 | `node scripts/loadtest.mjs` | Load test: many rooms of people voting, with latency percentiles (your own server only) |
 
 The Playwright tests run against a production build on port 3100;
-[CONTRIBUTING.md](CONTRIBUTING.md#running-the-tests) shows how to start one. [CI](.github/workflows/ci.yml) runs all
+[CONTRIBUTING.md](CONTRIBUTING.md#running-the-tests) shows how to start one; the unit tests need nothing running. [CI](.github/workflows/ci.yml) runs all
 but the load test on every push to `master` and every pull request.
 
 ## Deployment
@@ -98,9 +99,10 @@ app/(en)/          English pages and the room (/room/<code>)
 app/[lang]/        The same pages in the other six languages (/tr, /de/guide, …)
 app/api/rooms/     The room API
 lib/               Room state (store.ts), kept rooms, limits, security checks, translations
+test/              Unit tests of lib/
 proxy.ts           Guards in front of the API, and the room page's Content-Security-Policy
 e2e/               Playwright tests
-scripts/           React Compiler check, load test
+scripts/           React Compiler check, load test, page weight, unit test setup
 ```
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how a room works, identity and kept rooms, the security
