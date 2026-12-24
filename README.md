@@ -92,7 +92,22 @@ Redis. The public site runs it on one server with [Shipwick](https://shipwick.co
 Rocket Loader off, or the room page's Content-Security-Policy blocks its scripts.
 [Deployment](docs/ARCHITECTURE.md#deployment) in the architecture notes has the commands for both.
 
-Running your own instance:
+### Your own instance
+
+Each release is published as an image, `ghcr.io/mertgundoganx/scrum-poker`, for linux/amd64 and linux/arm64.
+[`docker-compose.yml`](docker-compose.yml) runs it next to a Redis, with Docker and nothing else:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/mertgundoganx/scrum-poker/master/docker-compose.yml
+echo "ROOM_TOKEN_SECRET=$(openssl rand -base64 32)" > .env
+docker compose up -d    # http://127.0.0.1:3000
+```
+
+The app listens on the server's loopback only: put a reverse proxy with HTTPS in front of it. To build the image
+from the source instead, clone the repository and use `build: .` in `docker-compose.yml`, or follow the `docker`
+commands in [With Docker](docs/ARCHITECTURE.md#with-docker).
+
+What to know before you run it:
 
 - **One instance only**: rooms live in the process's memory. Grow with a bigger server.
 - **HTTPS is required**: in production the room cookie is `Secure`, so over plain HTTP nobody can join.

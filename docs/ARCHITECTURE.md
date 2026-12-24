@@ -371,7 +371,41 @@ the running replica without ending its rooms (see [Deploys](#deploys)). The heal
 ### With Docker
 
 The [`Dockerfile`](../Dockerfile) builds a self-contained image (Next's standalone output) that runs as a non-root
-user on port 3000:
+user on port 3000. Each release is published as `ghcr.io/mertgundoganx/scrum-poker`, for linux/amd64 and
+linux/arm64, with these tags:
+
+| Tag | Points at |
+|---|---|
+| `2.1.0` | That release, and it stays there |
+| `2.1` | The newest release of 2.1 |
+| `latest` | The newest release |
+
+A prerelease gets its full version only.
+
+**With Compose.** [`docker-compose.yml`](../docker-compose.yml) runs the published image and a Redis, set up like
+the public site: read-only file systems, no capabilities, no root, a named volume for Redis. It needs the file and
+a secret, not the repository:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/mertgundoganx/scrum-poker/master/docker-compose.yml
+echo "ROOM_TOKEN_SECRET=$(openssl rand -base64 32)" > .env
+docker compose up -d
+```
+
+Compose refuses to start without `ROOM_TOKEN_SECRET`. The app is published on `127.0.0.1:3000` only, for the
+reverse proxy in front of it (see [Running your own instance](#running-your-own-instance)). To stay on one version,
+replace `latest` in the file with a version tag; to update, `docker compose pull && docker compose up -d`. To run
+your own build, replace the `image:` line of the app with `build: .`, in a clone of the repository.
+
+**Where the image comes from.** The [`Image`](../.github/workflows/image.yml) workflow builds and pushes it when a
+release is published, with a signed build provenance attestation: a record of the commit and the workflow run that
+built it. Check it with the GitHub CLI:
+
+```bash
+gh attestation verify oci://ghcr.io/mertgundoganx/scrum-poker:2.1.0 --repo mertgundoganx/scrum-poker
+```
+
+**By hand.** The same with `docker` alone, from a clone:
 
 ```bash
 docker build -t scrum-poker .
@@ -383,7 +417,8 @@ docker run -d --name scrum-poker --network sp -p 3000:3000 --env-file .env \
 ```
 
 The append-only file keeps kept rooms across Redis restarts, and `volatile-ttl` makes them the last thing evicted
-when memory runs short.
+when memory runs short. Here the app's port is published on every address of the host: publish it as
+`-p 127.0.0.1:3000:3000` when a reverse proxy on the same host is in front.
 
 ### Running your own instance
 
@@ -465,4 +500,5 @@ test/                       Unit tests of lib/ (Node's test runner; doubles/ sta
 e2e/                        Playwright tests (end-to-end, accessibility, layout audit)
 scripts/                    React Compiler check, load test, page weight, unit test setup
 Dockerfile, shipwick.yaml   The image, and the production deployment
+docker-compose.yml          The published image and a Redis, for your own instance
 ```

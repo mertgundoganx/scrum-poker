@@ -98,7 +98,8 @@ CI runs on every push to `master` and every pull request, with Redis: one job ru
 and runs `pnpm test:layout`. Two more checks run on every pull request: a
 [dependency review](.github/workflows/dependency-review.yml), which fails when a new dependency has a known
 vulnerability of moderate severity or worse, and GitHub's CodeQL analysis (set up in the repository's settings, not
-by a workflow file).
+by a workflow file). The [`Image`](.github/workflows/image.yml) workflow runs when a release is published, never on
+a pull request: it builds the `Dockerfile` and pushes the image to `ghcr.io/mertgundoganx/scrum-poker`.
 
 **Page weight** (`pnpm check:weight`, against the running build): the gzipped HTML, CSS and JavaScript of eight
 pages must stay within [`scripts/page-budget.json`](scripts/page-budget.json). When a change needs more, raise the
