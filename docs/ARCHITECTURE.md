@@ -361,6 +361,10 @@ shipwick deploy                          # the first time: Redis, then the app
 shipwick deploy scrum-poker              # later releases: the app alone
 ```
 
+The public site's Shipwick API has no hostname of its own: it listens on the server's loopback only, and a deploy
+reaches it through an SSH tunnel opened first (`ssh -f -N -L 9000:127.0.0.1:9000 root@<server>`). The server's
+firewall admits SSH from the operator's address, and ports 80 and 443 from Cloudflare.
+
 `shipwick deploy redis` is needed only when the Redis entry changes. Each app deploy builds the image and replaces
 the running replica without ending its rooms (see [Deploys](#deploys)). The health check is `GET /api/health`.
 

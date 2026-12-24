@@ -410,3 +410,8 @@ Ordered by effect for the effort. The numbered claims of the brief are marked *c
   - *Still open*: a native speaker's reading of the translations; an attacker spread over many networks is
     Cloudflare's to stop, not the application's.
 
+- **Released.** Merged as #13 and deployed on 2026-12-24 as 2.0.0, onto a server set up again from an empty
+  disk (Ubuntu 24.04, key-only SSH, Shipwick 1.1.0, a new room secret). By the owner's choice the old Redis
+  was not carried over: rooms kept before that day are gone. After the deploy the home page, `/tr`,
+  `/api/health`, the new pages and a real two-person round were checked on the live site: clean. The sitemap
+  was submitted to Search Console again (154 pages read); it reports no manual action and no security issue.
