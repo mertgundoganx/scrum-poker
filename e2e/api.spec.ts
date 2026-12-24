@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type APIResponse, type PlaywrightWorkerArgs } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { connect } from 'node:net';
 import { randomIp } from './helpers';
 import { MAX_NAME, MAX_ROOM_NAME, MAX_STORY } from '../lib/limits';
 
@@ -548,6 +549,44 @@ test.describe('input validation', () => {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': randomIp() }, body, duplex: 'half',
     } as RequestInit);
     expect(res.status).toBe(413);
+  });
+
+  // Next buffers a body without a Content-Length up to a size and drops the chunk that
+  // crosses it. When that size was the limit itself, what was left fell short of it
+  // whenever the chunks didn't line up, and read as broken JSON (400).
+  test('a chunked body over the limit is refused as too large however its chunks arrive', async ({ baseURL }) => {
+    const { hostname, port } = new URL(baseURL!);
+    const body = Buffer.from(JSON.stringify({ name: 'x'.repeat(300_000), creatorId: randomUUID() }));
+    const status = await new Promise<number>((resolve, reject) => {
+      const socket = connect(Number(port), hostname);
+      let answer = '';
+      socket.setNoDelay(true);
+      socket.on('error', reject);
+      socket.on('data', data => {
+        answer += data.toString('latin1');
+        const match = /^HTTP\/1\.1 (\d{3})/.exec(answer);
+        if (match) {
+          resolve(Number(match[1]));
+          socket.destroy();
+        }
+      });
+      socket.on('connect', async () => {
+        socket.write(
+          `POST /api/rooms HTTP/1.1\r\nHost: ${hostname}:${port}\r\nContent-Type: application/json\r\n` +
+          `X-Forwarded-For: ${randomIp()}\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n`,
+        );
+        // 50,000 bytes at a time, apart: no multiple of it is the limit (131,072).
+        for (let at = 0; at < body.length && !socket.destroyed; at += 50_000) {
+          const part = body.subarray(at, at + 50_000);
+          socket.write(`${part.length.toString(16)}\r\n`);
+          socket.write(part);
+          socket.write('\r\n');
+          await new Promise(done => setTimeout(done, 30));
+        }
+        if (!socket.destroyed) socket.write('0\r\n\r\n');
+      });
+    });
+    expect(status).toBe(413);
   });
 
   test('mistyped fields are refused, not ignored', async ({ playwright, baseURL }) => {

@@ -145,15 +145,18 @@ holds its **owner key** (`lib/keptRooms.ts` on the server, `lib/ownedRooms.ts` i
 
 | Threat | Measure |
 |---|---|
-| Acting as someone else in a room | A signed room cookie per seat; ids already in the room, the host's and owners' need it to take a seat |
+| Acting as someone else in a room | A signed room cookie per seat; ids in the room, ids that left it (the last 200), the host's and owners' need it to take a seat |
 | Taking over a kept room | Only the owner key manages it; stored as a SHA-256 hash, compared in constant time; ids that showed it can't be removed by a host without it |
 | Cross-site requests | `proxy.ts` refuses API changes whose `Sec-Fetch-Site` is another site, and bodies that aren't `application/json`; SameSite cookies |
 | Oversized input | Request bodies of 128 KB and more are refused, also when sent without a Content-Length; every text field has a length limit (see [Limits](#limits)) |
 | Malformed input | Every field is type-checked; a body that isn't a JSON object, or a mistyped field, is a 400 and changes nothing (see [Input rules](#input-rules)) |
 | Look-alike names | All text is NFC-normalized; invisible and direction-changing characters (bidi overrides and isolates, zero-width spaces, fillers that render as nothing, Unicode tags) are removed, and so are joiners that join nothing. Names that still read alike (`lib/confusables.ts`) are pointed out in the room, not refused |
-| Flooding | In-memory rate limits per IP address (per /64 for IPv6), per network for a few, per person and per action; caps on rooms, seats, streams and kept rooms, per address and in total; round history trimmed by size |
+| Flooding | In-memory rate limits per IP address (per /64 for IPv6), per network for a few, per person and per action; caps on rooms, seats, streams and kept rooms, per address, per network (rooms and streams) and in total; round history trimmed by size |
+| A client that stops reading | An event stream with more than 512 KB waiting to be read is dropped, its backlog freed and its connection closed (`lib/eventStream.ts`); a page that was only slow reconnects |
+| Reading the logs | Logs hold no room content (names, stories, votes, chat, keys, addresses). Room codes and participant ids appear only as tags keyed with `ROOM_TOKEN_SECRET` (`lib/logTag.ts`): the lines about one room can be followed, but a log gives no way into it |
+| Unmasking an anonymous vote | Revealed cards come as a sorted list without names; the card of someone who leaves or is removed after the reveal stays in it, since the one that went missing would be theirs |
 | Spoofed client address | `CF-Connecting-IP` is believed only when the request reached the app through a Cloudflare address (`lib/clientIp.ts`) |
-| Cross-site scripting | React escapes all user text; links in stories are https only and built as elements; the issue link pattern is an https address with `{key}` in its path, query or fragment. The room page, the only one that shows what people type, gets a Content-Security-Policy per request from `proxy.ts`: no inline script but Next's (with a fresh nonce) and ours (by SHA-256 hash, `lib/inlineScripts.ts`). The other pages are built once and show nothing visitors typed; their static policy in `next.config.ts` allows inline scripts, since a built page can't carry a nonce. Both limit script origins, connections and frames. The home page opens rooms with a full page load, so a room never runs under the static policy |
+| Cross-site scripting | React escapes all user text; links in stories are http or https only and built as elements (`rel="noopener noreferrer nofollow"`); a Markdown export escapes what would make a story an image, a link or HTML where it is pasted; the issue link pattern is an https address with `{key}` in its path, query or fragment. The room page, the only one that shows what people type, gets a Content-Security-Policy per request from `proxy.ts`: no inline script but Next's (with a fresh nonce) and ours (by SHA-256 hash, `lib/inlineScripts.ts`). The other pages are built once and show nothing other visitors typed (the home page lists the names of rooms this browser opened, from its own storage); their static policy in `next.config.ts` allows inline scripts, since a built page can't carry a nonce (see below). Both take styles from our own files only (`style-src 'self'`; only the style attribute stays inline) and limit script origins, connections and frames. The home page opens rooms with a full page load, so a room never runs under the static policy |
 | Clickjacking, sniffing | `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, HSTS, `Cross-Origin-Opener-Policy` (`next.config.ts`) |
 | Leaking through caches | API answers are `Cache-Control: private, no-store`; the service worker caches no API answers or room pages |
 | Prototype pollution | Ids are checked against a strict pattern, object keys are looked up as own properties only, and request bodies are read into objects without a prototype |
@@ -162,13 +165,23 @@ holds its **owner key** (`lib/keptRooms.ts` on the server, `lib/ownedRooms.ts` i
 | A damaged or tampered Redis copy | Rooms and chat read back from Redis, and kept rooms opened again, go through `cleanRestoredRoom()` (`lib/store.ts`): the rules for fresh input, field by field (see *Stored rooms* in [Input rules](#input-rules)) |
 | A compromised process | In production (`shipwick.yaml`) both containers run as unprivileged users with no capabilities and a read-only file system; only Next's cache, `/tmp` and Redis's `/data` are writable |
 
+**Why the static pages still allow inline scripts.** Next writes each page's data into its HTML as inline scripts:
+27 to 36 of them a page, different on every page and in every build. A nonce needs a render per request, which
+would give up static generation for some 130 pages; Next's hash support (`experimental.sri`) covers script files,
+not these inline ones. Hashing them ourselves would take a step after the build that reads every page, a proxy
+that looks up and sends up to 2 KB of hashes with each of them, and it would break the moment a page is rendered
+again at run time or Cloudflare changes a byte of the HTML. That is a lot of moving parts on the pages that show
+nothing a stranger typed. The room page, which does, has the strict policy, and it is always a full page load
+away from these.
+
 ## Input rules
 
 The server checks everything itself; the page's own checks are a convenience. `lib/roomRequest.ts` has the helpers
 (`jsonBody`, `textField`, `optional`, `isIndex`), and `lib/limits.ts` the numbers.
 
-- **The body** is read up to 128 KB, also without a Content-Length (Next hands a route only that much of such a
-  body and cuts it off silently, so a body that fills it counts as too large: 413). It must be a JSON object in
+- **The body** is read up to 128 KB, also without a Content-Length (Next hands a route only the first 256 KB of
+  such a body, less the chunk that crossed that size, and cuts it off silently; what is left is still past 128 KB,
+  so it counts as too large: 413). It must be a JSON object in
   UTF-8; anything else (bad JSON, an array, a string, `null`, nothing) is a 400. Fields the route doesn't know are
   ignored.
 - **Fields** are type-checked: a required one that is missing or of the wrong type, and an optional one present
@@ -231,8 +244,8 @@ are in `lib/store.ts` and `lib/keptRooms.ts`, the rate limits in the routes and 
 | Custom deck | 2 to 20 different cards of up to 4 characters |
 | People in a room | 50 |
 | Story queue / round history / chat kept | 100 stories / 50 rounds (and about 48 KB) / 30 messages |
-| Open event streams | 5 per person, 150 per room, 100 per address, 6,000 in total |
-| Live rooms | 2,000 per server, 20 opened from one address |
+| Open event streams | 5 per person, 150 per room, 100 per address, 500 per network, 6,000 in total; 512 KB unread per stream |
+| Live rooms | 2,000 per server, 20 opened from one address, 100 from one network |
 | Kept rooms | 5,000 per server; 30 days, then 180 days after each time the owner comes back; the last 50 results |
 | Request body | under 128 KB |
 
@@ -240,7 +253,7 @@ Rate limits (sliding windows, in memory; "network" is an IPv4 /24 or an IPv6 /48
 
 | Action | Limit |
 |---|---|
-| Create a room | 10 / minute and 60 / hour per address |
+| Create a room | 10 / minute and 60 / hour per address, 30 / minute and 200 / hour per network |
 | Join | 60 / minute per address, 30 / minute per address and room, 40 new seats / hour per address and room |
 | Open an event stream | 120 / minute per address |
 | Read a room (API, room page) | 120 / minute per address, each |
@@ -253,8 +266,18 @@ Rate limits (sliding windows, in memory; "network" is an IPv4 /24 or an IPv6 /48
 
 ## Front end
 
-- **App Router, mostly static.** `app/(en)/room/[id]/RoomClient.tsx` is the one large client component; it joins,
-  opens the event stream, and renders the room.
+- **App Router, mostly static.** The room is the one large client page, in `app/(en)/room/[id]/`, split by what
+  each part is for:
+  - `useRoomSession.ts`: this browser's place in the room. Joining (and joining again after a long absence), the
+    event stream and its reconnects, the page lifecycle, and `roomAction`, the one way actions are sent.
+  - `RoomClient.tsx`: the round itself (our vote, the countdown, the final estimate), the popovers that close one
+    another, and the layout.
+  - One component per part of the screen, each with the state only it needs: `JoinScreens`, `RoomHeader` (invite
+    link, deck, More menu), `StoryPanel` (story and queue, import), `Seats` (the table), `RoundResult`,
+    `RoundActions`, `Hand`, `SessionPanel` (figures and history, export), `ChatPanel`, `SharedTimer`, `Reactions`.
+  - Small hooks: `useRoomShortcuts`, `useRoomSounds`, `useTabTitle`.
+  - What needs no React is in `lib/room/` (statistics, export, name tags), with unit tests; what touches the
+    browser (storage, clipboard, fetch) in `browser.ts`.
 - **React Compiler** memoizes components automatically (`reactCompiler` in `next.config.ts`):
   keep render functions pure, put helpers outside components, and use `useEffectEvent` for effects that need the
   latest props. `pnpm check:compiler` fails when the compiler has to skip a component.
@@ -270,6 +293,10 @@ Rate limits (sliding windows, in memory; "network" is an IPv4 /24 or an IPv6 /48
   and the room add theirs with `MoreTranslations`). A client component that starts using a new key must add it to
   its list there. Titles and descriptions for search engines are in `lib/meta/<code>.ts`; `lib/seo.ts` builds the
   canonical, hreflang and Open Graph data. Links go through `localizedPath()` (`lib/localePath.ts`).
+- **Installed as an app.** Each language has its own web app manifest (`lib/webManifest.ts`): English at
+  `/manifest.webmanifest`, the others at `/<code>/manifest.webmanifest`, linked from that language's pages. The app
+  installed from `/tr` has a Turkish name and opens on `/tr`; each manifest has its own `id`, and the English one
+  keeps `/`, which the apps installed before are known by.
 - **Choosing a language.** The language menus go to the same page in the chosen language and save the choice; an
   English page sends a visitor with a saved choice (or, once per visit, a browser language the site has) to their
   language. The room and the 404 page (`app/global-not-found.tsx`) have one address for everyone and pick the
@@ -277,15 +304,27 @@ Rate limits (sliding windows, in memory; "network" is an IPv4 /24 or an IPv6 /48
 - **Redirects.** `proxy.ts` redirects old `?lang=` links to the language's address. Every old address takes one
   redirect: `next.config.ts` turns off Next's own trailing-slash redirect (`skipTrailingSlashRedirect`) and handles
   `/en`, trailing slashes, the bare domain and the old `/auth` pages itself. The landing pages' paths and dates live
-  in `app/landingPages.ts`, which the pages and the sitemap both read.
+  in `app/landingPages.ts`, which the pages and the sitemap both read. Two landing pages carry a tool that runs
+  in the page and sends nothing: printable cards (`app/tools/PrintableCards.tsx`, with a print style sheet in
+  `globals.css`) and the velocity calculator (`app/tools/VelocityCalculator.tsx`, `lib/tools/velocity.ts`).
+- **A room's link preview** (the room page's metadata) is an invitation that names neither the room nor its code:
+  the link is pasted into chats that reach further than the room. The tab is named after the room by the page itself.
 - **Styling**: Tailwind CSS 4 with the palette in `app/globals.css`: bright paper (`slate-*`, warm greys from
   `#FBFAF7` for the light theme to a soft anthracite, `#1A1C21`, for the dark one) with a card-suit red
   (`accent-*`). Shared surfaces and buttons are classes there (`.glass`, `.btn-primary`, `.btn-secondary`, the
   `shadow-card` / `shadow-raised` / `shadow-overlay` depths); page building blocks are in `app/surfaces.tsx` and
   `app/ContentPage.tsx`; the playing cards (`pc-*`: face, back, flip) in `app/(en)/room/[id]/room.css`. Page changes
   animate with React's `<ViewTransition>` (`app/PageTransition.tsx`, `app/transitions.css`; full page loads use the
-  CSS cross-document transition). Motion is reduced when the system asks for it. The stylesheet is inlined into the
-  HTML (`inlineCss`).
+  CSS cross-document transition). Motion is reduced when the system asks for it. The stylesheet is a
+  file of its own, not inlined: inlined it was in every page twice (once as `<style>`, once in the data React
+  hydrates from), two thirds of the HTML, for a tenth of a second at first paint.
+- **Page weight has a budget.** `pnpm check:weight` measures a running build (HTML, CSS and JavaScript per page,
+  gzipped) against `scripts/page-budget.json`; CI runs it before the browser tests. Raise a number there only
+  with the reason in the commit.
+- **The room's first paint.** The room page is rendered before the server can know whether the visitor has a
+  name saved, so its HTML holds both the logo and the join form, and a script that runs before either is parsed
+  picks one (`MARK_KNOWN_VISITOR` in `lib/inlineScripts.ts`, `.boot-*` in `room.css`). The home page's sections
+  below the form are a server component (`app/HomeSections.tsx`): no code or dictionary for the browser.
 - **PWA**: `public/sw.js` caches the static assets and a few pages for offline use (`public/offline.html` when
   nothing is cached), never the API or rooms.
 
@@ -300,6 +339,13 @@ All settings are environment variables, described in [`.env.example`](../.env.ex
 | `ROOM_TOKEN_SECRET` | yes | Signs the room cookies (see [Identity](#identity)). 32 characters or more (`openssl rand -base64 32`); a shorter one is refused in production |
 | `REDIS_URL` | no, but use it in production | Room snapshots that survive a restart or deploy, and kept rooms. Nothing else is stored there |
 | `LOG_LEVEL` | no | `trace`, `debug`, `info`, `warn` or `error` (default `info` in production, `debug` otherwise) |
+
+Log lines name rooms and people by tag, not by code or id. To find a room's lines, compute its tag on the server
+(`CODE` is the room's code):
+
+```bash
+node -e "console.log(require('crypto').createHmac('sha256', process.env.ROOM_TOKEN_SECRET).update('log:CODE').digest('base64url').slice(0, 10))"
+```
 
 The app listens on port 3000; the Docker image sets `PORT` and `HOSTNAME`.
 
@@ -326,7 +372,7 @@ user on port 3000:
 ```bash
 docker build -t scrum-poker .
 docker network create sp
-docker run -d --name sp-redis --network sp -v sp-redis:/data redis:8-alpine \
+docker run -d --name sp-redis --network sp -v sp-redis:/data redis:8.12.2-alpine \
   redis-server --appendonly yes --maxmemory 192mb --maxmemory-policy volatile-ttl
 docker run -d --name scrum-poker --network sp -p 3000:3000 --env-file .env \
   -e REDIS_URL=redis://sp-redis:6379 scrum-poker
@@ -339,6 +385,10 @@ when memory runs short.
 
 - **One instance only.** Rooms live in the process's memory; two instances side by side would each have their own
   rooms (see [Overview](#overview)). Grow with a bigger server.
+- **Behind a reverse proxy.** The app takes the visitor's address from the last entry of `X-Forwarded-For` (or
+  `X-Real-IP`), never from the socket (`lib/clientIp.ts`). Put it behind a proxy that sets or appends that header
+  (nginx, Caddy, Traefik and the like do), and don't publish the container's port to the internet: reached directly,
+  a client could name any address there and step around every per-address limit.
 - **HTTPS.** In production the room cookie is `Secure`, so over plain HTTP nobody can join a room (except on
   `localhost`). The app also sends HSTS with `includeSubDomains; preload`.
 - **Your domain and your details.** The site's address is `SITE_URL` in [`lib/seo.ts`](../lib/seo.ts); the
@@ -361,7 +411,7 @@ when memory runs short.
 ```
 app/
   (en)/                     English pages (no prefix) and the room: root layout, thin page files
-  (en)/room/[id]/           The room page (RoomClient.tsx, RoomMoreMenu.tsx, ShortcutsDialog.tsx, roomText.ts)
+  (en)/room/[id]/           The room page: RoomClient.tsx, useRoomSession.ts and a file per part of the screen (see Front end)
   [lang]/                   The same pages in the other languages (/tr, /de/guide, …): root layout, page files
   api/rooms/                Room API: create, and one folder per action (vote, reveal, join, events, …)
   api/health/               Health check for the deploy
@@ -370,6 +420,8 @@ app/
   blog/, guide/, privacy/, terms/, …   Page components and their per-language content
   blog/articles.ts          Every blog article: its content per language, related posts, dates
   sitemap.ts                The sitemap: every page in every language
+  manifest.ts               The English web app manifest; [lang]/manifest.webmanifest/ serves the others
+  tools/                    Tools inside content pages: printable cards, velocity calculator
   global-not-found.tsx      The 404 page
 lib/
   store.ts                  Rooms: state, actions, presence, broadcasting, Redis persistence, deploy handover
@@ -385,8 +437,14 @@ lib/
   deck.ts                   Decks and text cleaning (shared by server and browser)
   confusables.ts            Which names read alike
   storyImport.ts            Reading pasted or imported stories (CSV) in the browser
+  room/                     What the room page works out itself: statistics and the suggested estimate
+                            (stats.ts), exports (export.ts), name tags for look-alike names (names.ts)
   inlineScripts.ts          Our inline scripts (theme, service worker, owner key), allowed by hash on the room page
   logger.ts                 Logging (pino), without room content
+  logTag.ts                 Room codes and participant ids as the logs carry them: keyed tags
+  eventStream.ts            The body of an event stream, with a bound on what waits to be read
+  webManifest.ts            The web app manifest in each language
+  tools/                    The arithmetic of the tools in content pages (velocity)
   translations.ts           The languages, and loading a dictionary in the browser
   locales/                  Interface text, one file per language
   dictionaries.ts           Which interface text each page sends to the browser
@@ -399,7 +457,8 @@ proxy.ts                    Guards in front of the API (body size, cross-site, c
                             Content-Security-Policy, old ?lang= links
 next.config.ts              The other pages' Content-Security-Policy and security headers, redirects
 public/sw.js                The service worker
+test/                       Unit tests of lib/ (Node's test runner; doubles/ stands in for Next's request APIs)
 e2e/                        Playwright tests (end-to-end, accessibility, layout audit)
-scripts/                    React Compiler check, load test
+scripts/                    React Compiler check, load test, page weight, unit test setup
 Dockerfile, shipwick.yaml   The image, and the production deployment
 ```

@@ -2,12 +2,15 @@
  * The visible part of a landing page (breadcrumb trail to "keep reading"), built from a LandingContent.
  * No hooks and no directive: app/LandingPage.tsx renders it on the server in the page's language.
  */
+import { Fragment } from 'react';
 import {
   ContentShell, ContentSurface, CtaBlock, FaqList, PageHeader, RelatedLinks,
   cardSurface, cardText, cardTitle, inlineCode, type Trail,
 } from '@/app/ContentPage';
 import { InlineMarkup } from '@/app/InlineMarkup';
 import type { LandingBlock, LandingContent } from '@/app/landingTypes';
+import { PrintableCards } from '@/app/tools/PrintableCards';
+import { VelocityCalculator } from '@/app/tools/VelocityCalculator';
 import { localizedPath } from '@/lib/localePath';
 import type { Locale } from '@/lib/translations';
 
@@ -80,10 +83,15 @@ export function LandingBody({ c, locale, trail }: {
 
         <div className="prose-article">
           {c.sections.map((section, i) => (
-            <section key={i}>
-              {section.title && <h2>{section.title}</h2>}
-              {section.blocks.map((block, j) => <Block key={j} block={block} locale={locale} />)}
-            </section>
+            <Fragment key={i}>
+              <section>
+                {section.title && <h2>{section.title}</h2>}
+                {section.blocks.map((block, j) => <Block key={j} block={block} locale={locale} />)}
+              </section>
+              {/* The page's tool comes right after its opening words. */}
+              {i === 0 && c.printCards && <PrintableCards labels={c.printCards} />}
+              {i === 0 && c.velocity && <VelocityCalculator labels={c.velocity} locale={locale} />}
+            </Fragment>
           ))}
 
           <section>

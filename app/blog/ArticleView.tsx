@@ -28,6 +28,9 @@ const LANDING_TITLES = {
   '/fibonacci-planning-poker': 'homeLinkFibTitle',
   '/t-shirt-sizing': 'homeLinkTshirtTitle',
   '/planning-poker-cards': 'homeLinkCardsTitle',
+  '/printable-planning-poker-cards': 'homeLinkPrintTitle',
+  '/sprint-velocity-calculator': 'homeLinkVelocityTitle',
+  '/jira-planning-poker': 'homeLinkJiraTitle',
 } as const satisfies Record<string, keyof Translations>;
 
 /** The title of the post, guide or landing page at `href`, as the blog index or the home page names it in `locale`. */

@@ -122,8 +122,9 @@ export async function roomActor(
 /**
  * The body's bytes, or null when it reaches `max`. proxy.ts refuses a longer
  * Content-Length; a chunked body has none, and Next hands the route only its
- * first MAX_BODY_BYTES (proxyClientMaxBodySize in next.config.ts), cut off
- * without a word: a body that fills them is taken as one that didn't fit.
+ * start (proxyClientMaxBodySize in next.config.ts, twice `max`), cut off
+ * without a word at the last whole chunk that fits. That is always past
+ * `max`, so a body that was cut is counted here as one that didn't fit.
  */
 async function readBytes(request: Request, max: number): Promise<Uint8Array | null> {
   if (!request.body) return new Uint8Array();

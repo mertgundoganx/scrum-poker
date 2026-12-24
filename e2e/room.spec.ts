@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { card, createRoom, joinRoom, me, newPerson, participant } from './helpers';
+import { card, createRoom, joinRoom, me, newPerson, participant, randomIp } from './helpers';
 
 test.describe('a planning session with two people', () => {
   test('create, join, vote, reveal, new round', async ({ browser }) => {
@@ -189,6 +189,92 @@ test.describe('a planning session with two people', () => {
 
     await createRoom(host.page, { name: 'Decks', room: 'Shirts', deck: 'T-Shirt' });
     await expect(card(host.page, 'XL')).toBeVisible();
+    await host.context.close();
+  });
+});
+
+test.describe('after a few rounds', () => {
+  /** A round alone: vote, reveal, next. */
+  async function round(page: import('@playwright/test').Page, value: string) {
+    await card(page, value).click();
+    await page.getByRole('button', { name: /Reveal Votes/ }).click();
+    await page.getByRole('button', { name: 'New Round' }).click({ timeout: 10_000 });
+  }
+
+  test('the host is told once that the room can be kept, and the summary goes to the clipboard', async ({ browser }) => {
+    const host = await newPerson(browser);
+    await host.context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await createRoom(host.page, { name: 'Ayla', room: 'Sprint 42' });
+    const hint = host.page.getByText('Same team next sprint?');
+    await round(host.page, '5');
+    await round(host.page, '8');
+    await expect(hint).toBeHidden();
+    await round(host.page, '3');
+    await expect(hint).toBeVisible();
+
+    await host.page.getByRole('button', { name: /^History/ }).click();
+    await host.page.getByRole('button', { name: 'Share summary' }).click();
+    await expect(host.page.getByRole('button', { name: 'Copied!' })).toBeVisible();
+    const text = await host.page.evaluate(() => navigator.clipboard.readText());
+    expect(text.split('\n')).toEqual([
+      'Sprint 42: 3 stories estimated · 16 story points in total',
+      '',
+      '• Round 1: 5',
+      '• Round 2: 8',
+      '• Round 3: 3',
+      '',
+      expect.stringMatching(/^Estimated with Scrum Poker Online, free and without sign-up: http/),
+    ]);
+    expect(text).not.toContain('Ayla');
+
+    // "Not now" is remembered for this visit; keeping the room ends the question for good.
+    await host.page.getByRole('button', { name: 'Not now' }).click();
+    await expect(hint).toBeHidden();
+    await host.page.reload();
+    await round(host.page, '5');
+    await expect(hint).toBeHidden();
+    await host.page.evaluate(() => sessionStorage.clear());
+    await host.page.reload();
+    await expect(hint).toBeVisible();
+    await hint.locator('..').getByRole('button', { name: 'Keep this room' }).click();
+    await expect(hint).toBeHidden();
+    await host.context.close();
+  });
+
+  test('a guest is not asked to keep a room that is not theirs', async ({ browser }) => {
+    const host = await newPerson(browser);
+    const guest = await newPerson(browser);
+    const code = await createRoom(host.page, { name: 'Ayla', room: 'Sprint 42' });
+    await joinRoom(guest.page, code, 'Baran');
+    for (const value of ['5', '8', '3']) {
+      await card(guest.page, value).click();
+      await round(host.page, value);
+    }
+    await expect(host.page.getByText('Same team next sprint?')).toBeVisible();
+    await expect(guest.page.getByRole('button', { name: /^History/ })).toBeVisible();
+    await expect(guest.page.getByText('Same team next sprint?')).toBeHidden();
+    await host.context.close();
+    await guest.context.close();
+  });
+});
+
+test.describe('a room link pasted into a chat', () => {
+  test('the preview invites, and names neither the room nor its code; the tab still does', async ({ browser, request }) => {
+    const host = await newPerson(browser);
+    const code = await createRoom(host.page, { name: 'Hana', room: 'Project Falcon' });
+    // What a chat app's preview fetches: the page, without cookies or scripts.
+    const html = await (await request.get(`/room/${code}`, { headers: { 'X-Forwarded-For': randomIp() } })).text();
+    const head = html.slice(0, html.indexOf('</head>'));
+    const tags = [...head.matchAll(/<title>[^<]*<\/title>|<meta\b[^>]*>/g)].map(m => m[0]).join('\n');
+    expect(tags).not.toContain('Falcon');
+    expect(tags).not.toContain(code);
+    expect(tags).toContain('<title>Join the planning poker room | Scrum Poker Online</title>');
+    expect(tags).toMatch(/property="og:title" content="You are invited to a planning poker room"/);
+    expect(tags).toMatch(/property="og:description" content="[^"]+"/);
+    expect(tags).toMatch(/property="og:image" content="https:\/\/www\.scrumpokerplay\.com\/opengraph-image"/);
+    expect(tags).toContain('noindex');
+    // In the room, the tab says which room it is.
+    await expect(host.page).toHaveTitle('Project Falcon — Scrum Poker Online');
     await host.context.close();
   });
 });

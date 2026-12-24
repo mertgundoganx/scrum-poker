@@ -14,7 +14,7 @@ import { LOGO_URL, SITE_NAME, SITE_URL, absoluteUrl, pageMetadata } from '@/lib/
 import type { Locale } from '@/lib/translations';
 
 /**
- * The landing pages (/fibonacci-planning-poker, /t-shirt-sizing, /planning-poker-cards),
+ * The landing pages (app/landingPages.ts), two of them with a tool in the page,
  * rendered on the server in the page's language from app/<page>/content/<code>.ts.
  */
 
@@ -64,6 +64,45 @@ const LANDINGS = {
       it: () => import('./planning-poker-cards/content/it'),
       ar: () => import('./planning-poker-cards/content/ar'),
       zh: () => import('./planning-poker-cards/content/zh'),
+    },
+  },
+  print: {
+    ...LANDING_PAGES.print,
+    meta: 'print',
+    content: {
+      en: () => import('./printable-planning-poker-cards/content/en'),
+      tr: () => import('./printable-planning-poker-cards/content/tr'),
+      de: () => import('./printable-planning-poker-cards/content/de'),
+      fr: () => import('./printable-planning-poker-cards/content/fr'),
+      it: () => import('./printable-planning-poker-cards/content/it'),
+      ar: () => import('./printable-planning-poker-cards/content/ar'),
+      zh: () => import('./printable-planning-poker-cards/content/zh'),
+    },
+  },
+  velocity: {
+    ...LANDING_PAGES.velocity,
+    meta: 'velocity',
+    content: {
+      en: () => import('./sprint-velocity-calculator/content/en'),
+      tr: () => import('./sprint-velocity-calculator/content/tr'),
+      de: () => import('./sprint-velocity-calculator/content/de'),
+      fr: () => import('./sprint-velocity-calculator/content/fr'),
+      it: () => import('./sprint-velocity-calculator/content/it'),
+      ar: () => import('./sprint-velocity-calculator/content/ar'),
+      zh: () => import('./sprint-velocity-calculator/content/zh'),
+    },
+  },
+  jira: {
+    ...LANDING_PAGES.jira,
+    meta: 'jira',
+    content: {
+      en: () => import('./jira-planning-poker/content/en'),
+      tr: () => import('./jira-planning-poker/content/tr'),
+      de: () => import('./jira-planning-poker/content/de'),
+      fr: () => import('./jira-planning-poker/content/fr'),
+      it: () => import('./jira-planning-poker/content/it'),
+      ar: () => import('./jira-planning-poker/content/ar'),
+      zh: () => import('./jira-planning-poker/content/zh'),
     },
   },
 } satisfies Record<string, Landing>;

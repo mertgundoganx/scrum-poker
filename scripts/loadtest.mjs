@@ -1,6 +1,6 @@
 // A load test: many rooms full of people voting, revealing and starting new
 // rounds, each with a live event stream, against a running server. No
-// dependencies (Node 24's fetch).
+// dependencies (Node's own fetch).
 //
 //   node scripts/loadtest.mjs [--url http://localhost:3000] [--rooms 50]
 //                             [--people 10] [--seconds 60] [--ramp 10]

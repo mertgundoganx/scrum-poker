@@ -93,7 +93,7 @@ const fr: LandingContent = {
             },
           ],
         },
-        { p: 'Si vous voulez des cartes à imprimer, les valeurs ci-dessus suffisent : imprimez chaque valeur sur un morceau de papier au format carte, un jeu par personne. Au-delà d’une session en présentiel occasionnelle, un jeu en ligne supprime les tâches fastidieuses et recentre l’attention sur la discussion, là où réside toute la valeur de la technique. Notre [guide du Scrum Poker](/guide) décrit une session en ligne complète.' },
+        { p: 'Si vous préférez le papier, [imprimez un jeu ici](/printable-planning-poker-cards) : neuf cartes par page, un jeu par personne. Au-delà d’une session en présentiel occasionnelle, un jeu en ligne supprime les tâches fastidieuses et recentre l’attention sur la discussion, là où réside toute la valeur de la technique. Notre [guide du Scrum Poker](/guide) décrit une session en ligne complète.' },
       ],
     },
     {
@@ -119,7 +119,7 @@ const fr: LandingContent = {
     },
     {
       q: 'Puis-je imprimer mes propres cartes de planning poker ?',
-      a: 'Oui. N’importe lequel des jeux de valeurs de cette page convient ; imprimez un jeu complet par participant sur du papier au format carte. Pour les équipes à distance ou hybrides, une salle en ligne se met en place plus vite et conserve l’historique des tours pour vous.',
+      a: 'Oui. La page des cartes à imprimer de ce site met en page n’importe lequel de ces jeux, ou vos propres valeurs, à raison de neuf cartes par page ; imprimez un jeu par participant. Pour les équipes à distance ou hybrides, une salle en ligne se met en place plus vite et conserve l’historique des tours pour vous.',
     },
     {
       q: 'Que signifie la carte café ?',
@@ -134,6 +134,7 @@ const fr: LandingContent = {
   ctaLabel: 'Créer une salle gratuite',
   relatedTitle: 'Pour aller plus loin',
   related: [
+    { href: '/printable-planning-poker-cards', label: 'Cartes de planning poker à imprimer' },
     { href: '/fibonacci-planning-poker', label: 'Planning poker Fibonacci' },
     { href: '/t-shirt-sizing', label: 'L’estimation agile en tailles de T-shirt' },
     { href: '/guide', label: 'Animer une session de Scrum Poker, étape par étape' },

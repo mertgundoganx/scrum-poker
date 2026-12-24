@@ -1,10 +1,10 @@
-import { createRoom, newRoomId, cleanCustomCards, isValidUserId, roomCapacityLeft, roomsOpenedBy, cutText, sanitizeRoomForViewer, MAX_PARTICIPANTS, MAX_ROOMS_PER_ADDRESS, type DeckType } from '@/lib/store';
+import { createRoom, newRoomId, cleanCustomCards, isValidUserId, roomCapacityLeft, canOpenRoom, cutText, sanitizeRoomForViewer, MAX_PARTICIPANTS, type DeckType } from '@/lib/store';
 import { isDeckType } from '@/lib/deck';
 import { MAX_NAME, MAX_ROOM_NAME, MIN_CUSTOM_CARDS } from '@/lib/limits';
 import { isKeptCode } from '@/lib/keptRooms';
 import { rateLimitAll, rateLimitResponse } from '@/lib/rateLimit';
 import { issueRoomToken } from '@/lib/roomToken';
-import { getClientIp } from '@/lib/clientIp';
+import { getClientIp, networkKey } from '@/lib/clientIp';
 import { jsonBody, optional, roomError, roomRoute, textField } from '@/lib/roomRequest';
 
 export const POST = roomRoute('create', async (request: Request) => {
@@ -14,6 +14,9 @@ export const POST = roomRoute('create', async (request: Request) => {
   const over = await rateLimitAll([
     { key: `createRoom:${ip}`, max: 10, windowMs: 60_000 },
     { key: `createRoomHour:${ip}`, max: 60, windowMs: 60 * 60_000 },
+    // And per network: an IPv6 customer has thousands of "addresses".
+    { key: `createRoomNet:${networkKey(ip)}`, max: 30, windowMs: 60_000 },
+    { key: `createRoomNetHour:${networkKey(ip)}`, max: 200, windowMs: 60 * 60_000 },
   ]);
   if (over) return rateLimitResponse(over);
 
@@ -41,7 +44,7 @@ export const POST = roomRoute('create', async (request: Request) => {
       return roomError('invalid', `Custom deck requires at least ${MIN_CUSTOM_CARDS} different cards`, 400);
     }
   }
-  if (roomsOpenedBy(ip) >= MAX_ROOMS_PER_ADDRESS) {
+  if (!canOpenRoom(ip)) {
     return Response.json({ error: 'Too many open rooms from your address, try again later', code: 'busy' }, { status: 429, headers: { 'Retry-After': '600' } });
   }
   if (roomCapacityLeft() <= 0) {

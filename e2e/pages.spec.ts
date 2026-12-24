@@ -255,16 +255,32 @@ test.describe('search engines', () => {
     expect(html).toContain('<meta property="og:image:alt" content="Scrum Poker Online – Blog &amp; Leitfäden"/>');
   });
 
-  test('the demo explains its sample round, with the home preview\'s names', async ({ page }) => {
+  test('the demo is a round to play: pick, reveal, read the result, then agree; nothing is sent', async ({ page }) => {
     await page.goto('/demo');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Planning Poker Demo: A Revealed Round');
-    await expect(page.getByText('Damla', { exact: true })).toBeVisible();
-    await expect(page.getByRole('main').getByRole('link', { name: 'Start a free room' })).toHaveAttribute('href', '/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Planning Poker Demo: Play a Round');
+    const sent: string[] = [];
+    page.on('request', r => { if (r.url().includes('/api/')) sent.push(r.url()); });
+    const reveal = page.getByRole('button', { name: /Reveal Votes/ });
+    await expect(reveal).toBeDisabled();
+    await page.getByRole('button', { name: 'Vote 13', exact: true }).click();
+    await reveal.click();
+    // Aleyna and Carol 5, Bob 8, Damla 3, and our 13: no consensus, 8 is nearest the average.
+    const result = page.getByRole('main').getByRole('status');
+    await expect(result).toContainText('Suggested');
+    await expect(result).toContainText('Avg. 6.8');
+    await page.getByRole('button', { name: 'New Round' }).click();
+    await page.getByRole('button', { name: 'Vote 3', exact: true }).click();
+    await page.getByRole('button', { name: /Reveal Votes/ }).click();
+    await expect(result).toContainText('Consensus!');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Start your free room' }).first()).toHaveAttribute('href', '/');
+    // The text below still reads the first round, with the home preview's names.
+    await expect(page.getByRole('main')).toContainText('Aleyna and Carol played 5, Bob played 8 and Damla played 3');
+    expect(sent).toEqual([]);
   });
 
   test('the footer links the landing pages and credits the tools that deploy and watch the site', async ({ request }) => {
     const html = await (await request.get('/fr/blog')).text();
-    for (const path of ['/fr/fibonacci-planning-poker', '/fr/t-shirt-sizing', '/fr/planning-poker-cards']) {
+    for (const path of ['/fr/fibonacci-planning-poker', '/fr/t-shirt-sizing', '/fr/planning-poker-cards', '/fr/printable-planning-poker-cards', '/fr/sprint-velocity-calculator', '/fr/jira-planning-poker']) {
       expect(html, path).toContain(`href="${path}"`);
     }
     // The maker's own projects: plain credits, not sponsored links.
@@ -274,11 +290,79 @@ test.describe('search engines', () => {
   });
 });
 
+test.describe('tools in a page', () => {
+  test('the velocity calculator works out average, range and forecast in the page, sending nothing', async ({ page }) => {
+    await page.goto('/sprint-velocity-calculator');
+    const sent: string[] = [];
+    page.on('request', r => { if (r.url().includes('/api/')) sent.push(r.url()); });
+    const result = page.getByRole('main').getByRole('status');
+    await expect(result).toContainText('Enter at least one sprint');
+    await page.getByLabel('Points finished in your last sprints').fill('21, 18, 25, 23');
+    await expect(result).toContainText('4 sprints');
+    await expect(result).toContainText('21.8 points per sprint');
+    await expect(result).toContainText('18 to 25 points per sprint');
+    await expect(result).not.toContainText('Sprints to finish the backlog');
+    await page.getByLabel('Points left in the backlog (optional)').fill('120');
+    await page.getByLabel('Sprint length in weeks (optional)').fill('2');
+    await expect(result).toContainText('At your average pace6 sprints (about 12 weeks)');
+    await expect(result).toContainText('If every sprint goes like your best5 sprints (about 10 weeks)');
+    await expect(result).toContainText('If every sprint goes like your slowest7 sprints (about 14 weeks)');
+    expect(sent).toEqual([]);
+  });
+
+  test('the velocity calculator speaks the page\'s language, plurals and numbers included', async ({ page }) => {
+    await page.goto('/de/sprint-velocity-calculator');
+    await page.locator('main input').first().fill('21 18 25 23');
+    const result = page.getByRole('main').getByRole('status');
+    await expect(result).toContainText('21,8');
+    await page.goto('/ar/sprint-velocity-calculator');
+    await page.locator('main input').first().fill('20');
+    await page.locator('main input').nth(1).fill('40');
+    // Two sprints is its own word form in Arabic: no "{count}" left unfilled, in any form.
+    await expect(page.getByRole('main').getByRole('status')).not.toContainText('{');
+  });
+
+  test('printable cards: the chosen deck is shown, and on paper nothing but the cards is left', async ({ page }) => {
+    await page.goto('/printable-planning-poker-cards');
+    const sheet = page.getByRole('list', { name: 'The cards that will be printed' });
+    await expect(sheet.getByRole('listitem')).toHaveCount(13);
+    await page.getByLabel('Deck').selectOption('custom');
+    await page.getByLabel('Your cards', { exact: true }).fill('1, 2, 3, 5, 8, 13, 20, ?, ☕, 2');
+    await expect(sheet.getByRole('listitem')).toHaveCount(9);
+    await expect(sheet.getByRole('listitem').nth(5)).toContainText('13');
+
+    await page.emulateMedia({ media: 'print' });
+    const paper = await page.evaluate(() => {
+      const visible = (el: Element) => el.getClientRects().length > 0;
+      const cards = [...document.querySelectorAll('.print-card')].map(c => c.getBoundingClientRect());
+      return {
+        header: visible(document.querySelector('header')!),
+        footer: visible(document.querySelector('footer')!),
+        h1: visible(document.querySelector('h1')!),
+        button: [...document.querySelectorAll('button')].some(visible),
+        // Three to a row: the fourth card starts the second row.
+        columns: new Set(cards.map(c => Math.round(c.left))).size,
+        rows: new Set(cards.map(c => Math.round(c.top))).size,
+        top: Math.round(cards[0].top + window.scrollY),
+      };
+    });
+    expect(paper).toEqual({ header: false, footer: false, h1: false, button: false, columns: 3, rows: 3, top: 0 });
+    await page.emulateMedia({ media: 'screen' });
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+
+  test('the Jira page names the buttons as the room does', async ({ request }) => {
+    const html = await (await request.get('/jira-planning-poker')).text();
+    for (const label of ['Import file…', 'Issue link', 'Download CSV', 'Copy as Markdown']) expect(html, label).toContain(label);
+    expect(html).toContain('not affiliated with or endorsed by Atlassian');
+  });
+});
+
 test.describe('page structure', () => {
   test('every subpage has the same breadcrumb trail, in the same place, under the logo', async ({ page }) => {
     const pages: [string, string[]][] = [
       ['/guide', ['Home', 'Guide']],
-      ['/pricing', ['Home', 'Free']],
+      ['/pricing', ['Home', 'Pricing']],
       ['/blog', ['Home', 'Blog']],
       ['/blog/agile-velocity', ['Home', 'Blog', 'Agile Velocity: How to Calculate, Track and Use It for Sprint Planning']],
       ['/demo', ['Home', 'Live Demo']],
@@ -287,6 +371,9 @@ test.describe('page structure', () => {
       ['/fibonacci-planning-poker', ['Home', 'Fibonacci Planning Poker']],
       ['/t-shirt-sizing', ['Home', 'T-Shirt Sizing']],
       ['/planning-poker-cards', ['Home', 'Planning Poker Cards']],
+      ['/printable-planning-poker-cards', ['Home', 'Printable Cards']],
+      ['/sprint-velocity-calculator', ['Home', 'Velocity Calculator']],
+      ['/jira-planning-poker', ['Home', 'Planning Poker for Jira']],
     ];
     let top: number | undefined;
     for (const [path, names] of pages) {
@@ -322,16 +409,30 @@ test.describe('home form', () => {
     await expect(page.locator('#home-name')).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#home-name')).toHaveAttribute('aria-describedby', 'home-name-error');
     await expect(page.locator('#home-name-error')).toHaveText('Please enter your name.');
-    await expect(page.locator('#home-roomName')).toHaveAttribute('aria-invalid', 'true');
+    // The room name is optional: a room left unnamed gets a plain name.
+    await expect(page.locator('#home-roomName')).toHaveAttribute('aria-invalid', 'false');
     await expect(page.locator('#home-name')).toBeFocused();
     // A repeated card counts once, as on the server.
     await page.locator('#home-name').fill('Mert');
-    await page.locator('#home-roomName').fill('Sprint');
+    await page.getByRole('button', { name: 'Deck and avatar' }).click();
     await page.getByRole('group', { name: 'Deck type' }).getByRole('button', { name: 'Custom' }).click();
     await page.locator('#home-customCards').fill('5, 5');
     await page.locator('form').getByRole('button', { name: 'Create Room' }).click();
     await expect(page.locator('#home-customCards')).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#home-customCards')).toBeFocused();
+  });
+
+  test('a name is all a room needs: the button is on the first screen, the rest has defaults', async ({ page }) => {
+    for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      const button = (await page.locator('form').getByRole('button', { name: 'Create Room' }).boundingBox())!;
+      expect(button.y + button.height).toBeLessThanOrEqual(size.height);
+    }
+    await page.locator('#home-name').fill('Solo');
+    await page.locator('#home-name').press('Enter');
+    await page.waitForURL(/\/room\/[A-Z0-9]{8}$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Planning session');
   });
 
   test('the join field takes a link, a code read out with spaces or dashes, and checks the length', async ({ page }) => {
@@ -392,5 +493,24 @@ test.describe('the rest of the site', () => {
     expect((await request.get('/sw.js')).status()).toBe(200);
     expect((await request.get('/opengraph-image')).headers()['content-type']).toContain('image/png');
     expect((await request.get('/blog/opengraph-image')).headers()['content-type']).toContain('image/png');
+  });
+
+  test('each language has its own web app manifest, linked from its pages', async ({ page, request }) => {
+    const english = await (await request.get('/manifest.webmanifest')).json();
+    expect(english).toMatchObject({ id: '/', start_url: '/', lang: 'en', dir: 'ltr' });
+    for (const [lang, dir] of [['tr', 'ltr'], ['ar', 'rtl']] as const) {
+      const res = await request.get(`/${lang}/manifest.webmanifest`);
+      expect(res.headers()['content-type']).toContain('application/manifest+json');
+      expect(res.headers()['x-robots-tag']).toBe('noindex');
+      const manifest = await res.json();
+      expect(manifest).toMatchObject({ id: `/${lang}`, start_url: `/${lang}`, scope: '/', lang, dir });
+      expect(manifest.name).not.toBe(english.name);
+      await page.goto(`/${lang}/guide`);
+      await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', `/${lang}/manifest.webmanifest`);
+      expect(await page.locator('link[rel="manifest"]').count()).toBe(1);
+    }
+    await page.goto('/guide');
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
+    expect((await request.get('/xx/manifest.webmanifest')).status()).toBe(404);
   });
 });

@@ -35,8 +35,8 @@ const en: SiteMeta = {
       keywords: ['free planning poker', 'free scrum poker', 'planning poker no sign up', 'free agile estimation tool'],
     },
     demo: {
-      title: 'Demo: A Revealed Planning Poker Round',
-      description: 'A preview of a revealed planning poker round: the votes, their distribution and automatic statistics. See Scrum Poker Online before creating a room.',
+      title: 'Planning Poker Demo: Play a Round',
+      description: 'Play a round of planning poker in your browser: pick a card, watch simulated teammates vote, reveal the cards and read the result. No sign-up, nothing sent.',
       keywords: ['planning poker demo', 'scrum poker example', 'planning poker how it works'],
     },
     privacy: {
@@ -58,6 +58,18 @@ const en: SiteMeta = {
     cards: {
       title: 'Planning Poker Cards: Values & Decks',
       description: 'What is on planning poker cards: Scrum, Fibonacci, T-Shirt, Powers of 2 and custom decks, the ? and coffee cards, and printable vs online.',
+    },
+    print: {
+      title: 'Printable Planning Poker Cards (PDF)',
+      description: 'Print planning poker cards for free: Scrum, Fibonacci, T-Shirt or your own values, nine cards a page on A4 or Letter. Save as PDF, no sign-up, no watermark.',
+    },
+    velocity: {
+      title: 'Sprint Velocity Calculator',
+      description: 'Free sprint velocity calculator: enter the story points of your last sprints and get the average, the range and a forecast of sprints left for your backlog.',
+    },
+    jira: {
+      title: 'Planning Poker for Jira, No Plugin',
+      description: 'Estimate Jira issues with free planning poker: export a CSV from Jira, vote together, and take the story points back. No Marketplace app, no Jira access.',
     },
   },
   articles: {

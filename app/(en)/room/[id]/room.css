@@ -198,3 +198,8 @@
   .pc-deal, .pc-flip, .pc-hero, .pc-after-flip { animation: none; }
   .pc-burst { display: none; }
 }
+
+/* The room page before its code runs: the logo for someone with a saved name, the join form for
+   everyone else (lib/inlineScripts.ts, MARK_KNOWN_VISITOR, marks <html> before either is parsed). */
+html[data-known] .boot-new,
+html:not([data-known]) .boot-known { display: none; }

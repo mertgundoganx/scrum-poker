@@ -11,10 +11,17 @@ const scriptSrc = process.env.NODE_ENV === 'development'
   ? "'self' 'unsafe-inline' 'unsafe-eval' https://static.cloudflareinsights.com"
   : "'self' 'unsafe-inline' https://static.cloudflareinsights.com";
 
+// Styles come from our own files only; what stays inline is the style attribute, which
+// React writes into the HTML and no hash or nonce can cover. A development server adds
+// its styles as elements. Keep in step with proxy.ts.
+const styleSrc = process.env.NODE_ENV === 'development'
+  ? ["style-src 'self' 'unsafe-inline'"]
+  : ["style-src 'self'", "style-src-attr 'unsafe-inline'"];
+
 const csp = [
   "default-src 'self'",
   `script-src ${scriptSrc}`,
-  "style-src 'self' 'unsafe-inline'",
+  ...styleSrc,
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "connect-src 'self' https://cloudflareinsights.com",
@@ -43,11 +50,16 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   experimental: {
     // proxy.ts buffers request bodies; it refuses larger ones by Content-Length,
-    // and this caps what a body without one can make it hold.
-    proxyClientMaxBodySize: '128kb',
-    // Most visitors arrive once, from search: styles in the HTML render the first
-    // page a round trip sooner (about 18 KB gzipped of Tailwind on every page).
-    inlineCss: true,
+    // and this caps what a body without one can make it hold. Twice
+    // MAX_BODY_BYTES (lib/limits.ts), not the limit itself: Next drops the whole
+    // chunk that crosses this size (a socket read, up to 64 KB), so what is left
+    // of a longer body is still over the 128 KB at which jsonBody answers 413.
+    // At 128kb the rest could fall short of the limit and read as broken JSON.
+    proxyClientMaxBodySize: '256kb',
+    // No inlineCss: inlined, the stylesheet was in every page twice (the <style>
+    // and again in the RSC payload), 216 of the home page's 340 KB. As a file it
+    // costs the first visit a tenth of a second (mobile Lighthouse: LCP 1.0 →
+    // 1.1 s) and is cached for every page after it.
     // Two root layouts (app/(en), app/[lang]) leave no single layout for the 404 page:
     // app/global-not-found.tsx renders it.
     globalNotFound: true,
@@ -133,6 +145,10 @@ const nextConfig: NextConfig = {
       // but never worth an index entry of their own.
       {
         source: "/(sw.js|manifest.webmanifest|offline.html)",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
+      {
+        source: "/:lang/manifest.webmanifest",
         headers: [{ key: "X-Robots-Tag", value: "noindex" }],
       },
       {

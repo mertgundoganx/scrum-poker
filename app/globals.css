@@ -455,3 +455,25 @@ body {
   border-bottom: 1px solid var(--color-slate-200);
 }
 .dark .section-band { background: var(--color-slate-900); border-color: var(--color-slate-800); }
+
+/* ═══════════════════════════════════════════
+   PRINTING A DECK (app/tools/PrintableCards.tsx)
+   On paper only the cards are left: everything that neither holds the sheet nor is
+   part of it is taken out, so no blank pages follow. Nine cards a page on A4 and Letter.
+═══════════════════════════════════════════ */
+@media print {
+  html:has(.print-sheet), html:has(.print-sheet) body { background: #fff !important; }
+  html:has(.print-sheet) body :not(:has(.print-sheet)):not(.print-sheet):not(.print-sheet *) { display: none !important; }
+  html:has(.print-sheet) body :has(.print-sheet) {
+    display: block !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
+    max-width: none !important; background: none !important; box-shadow: none !important;
+  }
+  .print-sheet { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 0 !important; margin: 0 !important; }
+  .print-card {
+    break-inside: avoid; border: 0.3mm dashed #9aa0a6 !important; border-radius: 0 !important; box-shadow: none !important;
+    color: #000 !important; background: #fff !important;
+  }
+  .print-value { font-size: 22mm !important; line-height: 1 !important; }
+  .print-corner { font-size: 5mm !important; color: #b3261e !important; inset-inline-start: 4mm !important; top: 3mm !important; }
+  .print-corner + .print-value + .print-corner { inset-inline-start: auto !important; top: auto !important; inset-inline-end: 4mm !important; bottom: 3mm !important; }
+}

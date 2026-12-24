@@ -93,7 +93,7 @@ const en: LandingContent = {
             },
           ],
         },
-        { p: 'If you want printable cards, the values above are all you need: print each value on a card-sized piece of paper, one set per person. For anything beyond an occasional in-person session, an online deck removes the busywork and keeps the focus on the discussion, which is where the value of the technique lives. Our [Scrum Poker guide](/guide) walks through a full online session.' },
+        { p: 'If you want paper, [print a deck here](/printable-planning-poker-cards): nine cards to a page, one set per person. For anything beyond an occasional in-person session, an online deck removes the busywork and keeps the focus on the discussion, which is where the value of the technique lives. Our [Scrum Poker guide](/guide) walks through a full online session.' },
       ],
     },
     {
@@ -119,7 +119,7 @@ const en: LandingContent = {
     },
     {
       q: 'Can I print my own planning poker cards?',
-      a: 'Yes. Any of the value sets on this page works; print one full set per participant on card-sized paper. For remote or hybrid teams, an online room is faster to set up and keeps the round history for you.',
+      a: 'Yes. The printable cards page of this site lays out any of these decks, or your own values, nine to a page; print one set per participant. For remote or hybrid teams, an online room is faster to set up and keeps the round history for you.',
     },
     {
       q: 'What does the coffee card mean?',
@@ -134,6 +134,7 @@ const en: LandingContent = {
   ctaLabel: 'Start a free room',
   relatedTitle: 'Keep reading',
   related: [
+    { href: '/printable-planning-poker-cards', label: 'Printable planning poker cards' },
     { href: '/fibonacci-planning-poker', label: 'Fibonacci planning poker' },
     { href: '/t-shirt-sizing', label: 'T-shirt sizing in agile' },
     { href: '/guide', label: 'How to run a Scrum Poker session, step by step' },

@@ -19,8 +19,8 @@ const zh: SiteMeta = {
       description: 'Scrum Poker Online 完全免费：每个房间最多 50 人，自定义牌组、共享计时器、轮次历史和 CSV 导出。无需注册，无需信用卡。',
     },
     demo: {
-      title: '演示：一轮已揭晓的计划扑克',
-      description: '预览一轮投票揭晓后的计划扑克：投票结果、分布和自动统计。创建房间之前，先看看 Scrum Poker Online。',
+      title: '演示：玩一轮计划扑克',
+      description: '在浏览器里玩一轮计划扑克：选一张牌，看模拟队友投票，揭晓并查看结果。无需注册，不发送任何数据。',
     },
     privacy: {
       title: '隐私政策',
@@ -41,6 +41,18 @@ const zh: SiteMeta = {
     cards: {
       title: '计划扑克卡牌：数值与牌组',
       description: '计划扑克卡牌上有什么：Scrum、斐波那契、T 恤尺码、2 的幂和自定义牌组，? 和咖啡卡，以及打印卡牌与在线卡牌的对比。',
+    },
+    print: {
+      title: '可打印的计划扑克卡牌（PDF）',
+      description: '免费打印计划扑克卡牌：Scrum、斐波那契、T 恤尺码或自定义数值，A4 或 Letter 纸每页九张。可另存为 PDF，无需注册，没有水印。',
+    },
+    velocity: {
+      title: '冲刺速度计算器',
+      description: '免费的冲刺速度计算器：输入最近几个冲刺完成的故事点，即可得到平均速度、波动范围，以及做完待办列表还需要几个冲刺的预测。',
+    },
+    jira: {
+      title: 'Jira 计划扑克，无需插件',
+      description: '用免费的计划扑克估算 Jira 工单：从 Jira 导出 CSV，一起投票，再把故事点带回去。无需 Marketplace 应用，也不访问你的 Jira。',
     },
   },
   articles: {

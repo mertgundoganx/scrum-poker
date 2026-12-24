@@ -35,39 +35,23 @@ const CHROME_KEYS = [
   'guideLink', 'demoLink', 'btnCreate', 'heroSub', 'footerProduct', 'footerSource', 'footerLegal',
   'footerPrivacy', 'footerTerms', 'footerContact', 'footerDeployed', 'footerMonitored', 'footerEstimation',
   'homeLinkFibTitle', 'homeLinkTshirtTitle', 'homeLinkCardsTitle',
+  'homeLinkPrintTitle', 'homeLinkVelocityTitle', 'homeLinkJiraTitle',
   'language', 'themeDark', 'themeToDark', 'themeToLight',
   'notFoundTitle', 'notFoundSub', 'btnBackHome',
   'errorTitle', 'errorSub', 'btnRetry', 'btnHomePage',
   'roomGoneTitle', 'roomGoneSub', 'btnHome',
 ] as const satisfies readonly Key[];
 
-/** The home page's form and sections (app/HomeView.tsx), on top of the chrome. */
+/** The home page's form and room preview (app/HomeView.tsx), on top of the chrome; the sections below are rendered on the server. */
 const HOME_KEYS = [
   'heroTitle', 'heroBadge', 'feat1', 'feat2', 'feat3', 'tabCreate', 'tabJoin', 'nameLabel',
-  'avatarPickerLabel', 'avatarUseInitial', 'roomNameLabel', 'roomCodeLabel', 'deckTypeLabel',
-  'deckScrum', 'deckFibonacci', 'deckTshirt', 'deckPowers', 'deckCustomLabel',
-  'customCardsPlaceholder', 'customCardsHint',
-  'errNameRequired', 'errRoomNameRequired', 'errRoomCodeRequired', 'errCustomCardsMin',
+  'avatarPickerLabel', 'avatarUseInitial', 'roomNameLabel', 'defaultRoomName', 'homeOptions', 'roomCodeLabel',
+  'deckTypeLabel', 'deckScrum', 'deckFibonacci', 'deckTshirt', 'deckPowers', 'deckCustomLabel',
+  'customCardsPlaceholder', 'customCardsHint', 'errNameRequired', 'errRoomCodeRequired', 'errCustomCardsMin',
   'errCreateRoom', 'errRoomNotFound', 'errRoomCodeInvalid', 'errServerBusy', 'errNetwork', 'errJoin',
-  'actionRateLimited',
-  'btnCreating', 'btnJoin', 'btnJoining', 'btnCancel', 'noAccountNeeded',
-  'keptRoomsTitle', 'keptRoomsRemove', 'stopKeepingTitle', 'stopKeepingConfirm', 'recentRooms', 'recentRoomsJoin',
-  'you', 'previewRoomName', 'previewStory', 'copyLink', 'revealVotes', 'homePreviewCaption',
-  'howTitle', 'howLead', 'howStep1Title', 'howStep1Desc', 'howStep2Title', 'howStep2Desc',
-  'howStep3Title', 'howStep3Desc',
-  'homeFeatTitle', 'homeFeatLead', 'homeFeatDecksTitle', 'homeFeatDecksDesc', 'homeFeatRevealTitle',
-  'homeFeatRevealDesc', 'homeFeatStatsTitle', 'homeFeatStatsDesc', 'homeFeatChatTitle', 'homeFeatChatDesc',
-  'homeFeatQueueTitle', 'homeFeatQueueDesc', 'homeFeatTimerTitle', 'homeFeatTimerDesc',
-  'homeFeatSpectatorTitle', 'homeFeatSpectatorDesc', 'homeFeatInviteTitle', 'homeFeatInviteDesc',
-  'homeWhatTitle', 'homeWhatP1', 'homeWhatP2', 'homeWhatP3',
-  // One pair per entry of FAQ_KEYS (app/homeFaq.ts).
-  'homeFaqTitle', 'homeFaqLead', 'homeFaq1Q', 'homeFaq1A', 'homeFaq2Q', 'homeFaq2A', 'homeFaq3Q',
-  'homeFaq3A', 'homeFaq4Q', 'homeFaq4A', 'homeFaq5Q', 'homeFaq5A',
-  'homeLearnTitle', 'homeLearnLead', 'homeLinkGuideTitle', 'homeLinkGuideDesc', 'homeLinkFibTitle',
-  'homeLinkFibDesc', 'homeLinkTshirtTitle', 'homeLinkTshirtDesc', 'homeLinkCardsTitle', 'homeLinkCardsDesc',
-  'homeLinkBlogTitle', 'homeLinkBlogDesc', 'homeLinkDemoTitle', 'homeLinkDemoDesc',
-  'homeProjectsTitle', 'homeProjectsText', 'homeProjectsShipwickDesc', 'homeProjectsUptimeDesc', 'homeProjectsVisit',
-  'proCtaTitle', 'proCtaDesc', 'proCtaBtn', 'demoCtaBtn',
+  'actionRateLimited', 'btnCreating', 'btnJoin', 'btnJoining', 'btnCancel', 'noAccountNeeded',
+  'keptRoomsTitle', 'keptRoomsRemove', 'stopKeepingTitle', 'stopKeepingConfirm', 'recentRooms',
+  'recentRoomsJoin', 'you', 'previewRoomName', 'previewStory', 'copyLink', 'revealVotes', 'homePreviewCaption',
 ] as const satisfies readonly Key[];
 
 function pick(t: Translations, keep: (key: Key) => boolean): Partial<Translations> {

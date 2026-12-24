@@ -47,6 +47,9 @@ export function SiteFooter() {
         { href: localizedPath(locale, '/fibonacci-planning-poker'), label: t.homeLinkFibTitle },
         { href: localizedPath(locale, '/t-shirt-sizing'), label: t.homeLinkTshirtTitle },
         { href: localizedPath(locale, '/planning-poker-cards'), label: t.homeLinkCardsTitle },
+        { href: localizedPath(locale, '/printable-planning-poker-cards'), label: t.homeLinkPrintTitle },
+        { href: localizedPath(locale, '/sprint-velocity-calculator'), label: t.homeLinkVelocityTitle },
+        { href: localizedPath(locale, '/jira-planning-poker'), label: t.homeLinkJiraTitle },
       ],
     },
     {

@@ -1,0 +1,36 @@
+name: Translation fix
+description: Text that reads wrong, unnatural or out of place in your language
+labels: [translation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The translations were written with machine help and reviewed without a native speaker for every language. If you are one, your correction is very welcome, as an issue here or as a pull request ([where the text lives](https://github.com/mertgundoganx/scrum-poker/blob/master/CONTRIBUTING.md#text-and-translations)).
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options: [Türkçe, Deutsch, Français, Italiano, العربية, 中文, English]
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where is it?
+      description: The page's address, or where in the room the text appears.
+      placeholder: e.g. https://www.scrumpokerplay.com/de/guide, or "the button under the cards after a reveal"
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What it says now
+    validations:
+      required: true
+  - type: textarea
+    id: better
+    attributes:
+      label: What it should say
+      description: And, if it isn't obvious, why.
+    validations:
+      required: true

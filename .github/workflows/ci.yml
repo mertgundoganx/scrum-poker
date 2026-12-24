@@ -14,13 +14,16 @@ concurrency:
 
 jobs:
   check:
+    # The name is what the "Protect master" ruleset requires: change both together.
     name: Type check, lint, build and end-to-end tests
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
     services:
       redis:
-        image: redis:8-alpine
+        # An exact release and digest, like the Dockerfile's; Dependabot doesn't read
+        # service images: bump it by hand, with shipwick.yaml.
+        image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
         ports: ['6379:6379']
         options: >-
           --health-cmd "redis-cli ping"
@@ -37,16 +40,17 @@ jobs:
           persist-credentials: false
 
       # The pnpm version comes from "packageManager" in package.json.
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: pnpm test:unit
       - run: pnpm check:compiler
       - run: pnpm build
 
@@ -57,6 +61,8 @@ jobs:
         run: |
           pnpm start -p 3100 > server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3100/api/health > /dev/null && break; sleep 1; done
+          # Page weight (HTML, CSS and JavaScript per page) against scripts/page-budget.json.
+          pnpm check:weight
           pnpm test:e2e
 
       - name: Server log and test results
@@ -77,7 +83,9 @@ jobs:
 
     services:
       redis:
-        image: redis:8-alpine
+        # An exact release and digest, like the Dockerfile's; Dependabot doesn't read
+        # service images: bump it by hand, with shipwick.yaml.
+        image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
         ports: ['6379:6379']
         options: >-
           --health-cmd "redis-cli ping"
@@ -93,11 +101,11 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24
+          node-version: 26
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile

@@ -20,8 +20,8 @@ const fr: SiteMeta = {
       description: 'Scrum Poker Online est entièrement gratuit : jusqu’à 50 personnes par salle, jeux personnalisés, minuteur, historique des tours et export CSV. Sans inscription.',
     },
     demo: {
-      title: 'Démo : un tour de planning poker révélé',
-      description: 'Aperçu d’un tour de planning poker une fois les votes révélés : les votes, leur répartition et les statistiques automatiques, avant même de créer une salle.',
+      title: 'Démo : jouez un tour de planning poker',
+      description: 'Jouez un tour de planning poker dans votre navigateur : choisissez une carte, des coéquipiers simulés votent, révélez et lisez le résultat. Sans inscription.',
     },
     privacy: {
       title: 'Politique de confidentialité',
@@ -42,6 +42,18 @@ const fr: SiteMeta = {
     cards: {
       title: 'Les cartes du planning poker',
       description: 'Ce que portent les cartes de planning poker : jeux Scrum, Fibonacci, T-shirt, puissances de 2 et personnalisés, cartes ? et café, papier ou en ligne.',
+    },
+    print: {
+      title: 'Cartes de planning poker à imprimer',
+      description: 'Imprimez gratuitement vos cartes de planning poker : Scrum, Fibonacci, T-shirt ou vos valeurs, neuf par page A4 ou Letter. PDF, sans inscription ni filigrane.',
+    },
+    velocity: {
+      title: 'Calculateur de vélocité de sprint',
+      description: 'Calculateur de vélocité gratuit : saisissez les story points de vos derniers sprints et obtenez la moyenne, la fourchette et le nombre de sprints restants.',
+    },
+    jira: {
+      title: 'Planning poker pour Jira, sans plugin',
+      description: 'Estimez vos tickets Jira au planning poker, gratuitement : exportez un CSV, votez ensemble, récupérez les story points. Sans app Marketplace ni accès à Jira.',
     },
   },
   articles: {
