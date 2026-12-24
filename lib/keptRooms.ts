@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { redis } from '@/lib/redis';
-import { liveRoom, ensureRoomsLoaded, reviveRoom, restoreIssueUrl, ROOM_NAME_FALLBACK, type Room } from '@/lib/store';
+import { liveRoom, ensureRoomsLoaded, reviveRoom, restoreIssueUrl, ROOM_NAME_FALLBACK, type EarlyVotes, type Room } from '@/lib/store';
 import { roomLogger } from '@/lib/logger';
 import { cutText, isDeckType } from '@/lib/deck';
 import { MAX_PARTICIPANTS, MAX_ROOM_NAME } from '@/lib/limits';
@@ -54,8 +54,11 @@ interface KeptRecord {
   hostRuns: boolean;
   reactions: boolean;
   issueUrl: string;
+  cardBack: string;
   queue: string[];
   finals: KeptFinal[];
+  /** Votes cast ahead on the queued stories, by browser id: no names (cleaned when the room is opened again) */
+  early: unknown[];
   ownerKeyHash: string;
   keptAt: number;
 }
@@ -64,7 +67,7 @@ interface KeptRecord {
 
 declare global {
   var __scrumKeptRooms: Map<string, { record: KeptRecord; expiresAt: number }> | undefined;
-  var __scrumKeptSyncs: Map<string, { timer: ReturnType<typeof setTimeout>; latest: ReturnType<typeof fields> }> | undefined;
+  var __scrumKeptSyncs: Map<string, { timer: ReturnType<typeof setTimeout>; latest: Partial<ReturnType<typeof fields>> }> | undefined;
 }
 const memory = (global.__scrumKeptRooms ??= new Map());
 const pendingSyncs = (global.__scrumKeptSyncs ??= new Map());
@@ -90,8 +93,10 @@ function asRecord(r: unknown): KeptRecord | null {
     hostRuns: o.hostRuns === true,
     reactions: o.reactions !== false,
     issueUrl: typeof o.issueUrl === 'string' ? o.issueUrl : '',
+    cardBack: typeof o.cardBack === 'string' ? o.cardBack : 'classic',
     queue: strings(o.queue),
     finals: Array.isArray(o.finals) ? o.finals.filter(f => typeof f?.item === 'string' && typeof f.ts === 'number') : [],
+    early: Array.isArray(o.early) ? o.early : [],
     ownerKeyHash: o.ownerKeyHash,
     keptAt: typeof o.keptAt === 'number' ? o.keptAt : 0,
   };
@@ -234,6 +239,23 @@ export async function isOwnerKey(id: string, key: unknown): Promise<boolean> {
   return owns;
 }
 
+/**
+ * What waits for the next meeting: the stories still to estimate, the one on
+ * the table first while its cards are face down, and the votes cast ahead on
+ * them (the cards on the table included), by id and without names.
+ */
+function waiting(room: Room): { queue: string[]; early: EarlyVotes[] } {
+  const open = Boolean(room.currentItem) && !room.revealed;
+  const onTable = { ...(room.aheadVotes ?? {}), ...room.votes };
+  return {
+    queue: open ? [room.currentItem, ...room.queue] : [...room.queue],
+    early: [
+      ...(open && Object.keys(onTable).length > 0 ? [{ item: room.currentItem, votes: onTable }] : []),
+      ...(room.earlyVotes ?? []).map(e => ({ item: e.item, votes: { ...e.votes } })),
+    ],
+  };
+}
+
 function fields(room: Room) {
   return {
     name: room.name,
@@ -244,7 +266,8 @@ function fields(room: Room) {
     hostRuns: room.settings?.hostRuns ?? false,
     reactions: room.settings?.reactions ?? true,
     issueUrl: room.settings?.issueUrl ?? '',
-    queue: [...room.queue],
+    cardBack: room.settings?.cardBack ?? 'classic',
+    ...waiting(room),
     // Stories and the agreed estimates only: never names or votes.
     finals: room.history.slice(-MAX_FINALS).map(h => ({ item: h.item, ts: h.ts, ...(h.final ? { final: h.final } : {}) })),
   };
@@ -301,10 +324,25 @@ export async function forgetRoomWithKey(id: string, key: unknown): Promise<boole
  * even if the host role has moved on since.
  */
 export function syncKeptRoom(room: Room, actorId: string): void {
-  if (!room.kept || !room.owners?.includes(actorId) || !room.owners.includes(room.creatorId)) return;
+  if (!room.kept) return;
+  // Anyone's change can move a story or a vote cast ahead (a finished round, a re-vote).
+  if (!room.owners?.includes(actorId) || !room.owners.includes(room.creatorId)) { syncKeptVotes(room); return; }
+  scheduleSync(room, fields(room));
+}
+
+/**
+ * After a vote in a kept room, on the table or cast ahead: keep the votes
+ * that wait for the next meeting. That is anyone's to change, unlike the
+ * room's setup; the kept queue stays the owner's.
+ */
+export function syncKeptVotes(room: Room): void {
+  if (room.kept) scheduleSync(room, { early: waiting(room).early });
+}
+
+function scheduleSync(room: Room, changes: Partial<ReturnType<typeof fields>>): void {
   const id = room.id;
   const pending = pendingSyncs.get(id);
-  if (pending) { pending.latest = fields(room); return; }
+  if (pending) { pending.latest = { ...pending.latest, ...changes }; return; }
   const timer = setTimeout(() => {
     const latest = pendingSyncs.get(id)?.latest;
     pendingSyncs.delete(id);
@@ -317,5 +355,5 @@ export function syncKeptRoom(room: Room, actorId: string): void {
     });
   }, SYNC_DELAY_MS);
   timer.unref?.();
-  pendingSyncs.set(id, { timer, latest: fields(room) });
+  pendingSyncs.set(id, { timer, latest: changes });
 }

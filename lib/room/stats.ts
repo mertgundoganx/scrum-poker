@@ -147,13 +147,20 @@ export function roundView(room: Room, userId: string) {
   const votedCount = Object.keys(room.votes ?? {}).length;
   // The revealed cards: per person, or in anonymous rooms just the cards.
   const anonymous = Boolean(room.anonymousVotes);
+  // Votes cast ahead by people who aren't here: a count until the reveal, then their cards among the rest.
+  const aheadCount = room.ahead?.count ?? 0;
+  const aheadCards = room.revealed ? room.ahead?.cards ?? [] : [];
   const voteRecord: Record<string, string> = room.anonymousVotes
     ? Object.fromEntries(room.anonymousVotes.map((v, i) => [`a${i}`, v]))
-    : room.votes;
+    : aheadCards.length > 0
+      ? { ...room.votes, ...Object.fromEntries(aheadCards.map((v, i) => [`e${i}`, v])) }
+      : room.votes;
+  // Every card of the round, on a seat or cast ahead.
+  const castCount = votedCount + aheadCount;
   const stats = room.revealed ? calcStats(voteRecord, deckType) : null;
   const cards = getCards(room);
   const allVoted = voters.length > 0 && votedCount === voters.length;
-  const isConsensus = !!(stats && votedCount > 1 && (
+  const isConsensus = !!(stats && castCount > 1 && (
     (stats.type === 'numeric' && stats.min === stats.max && stats.allNumeric) ||
     (stats.type === 'freq' && stats.top.length === 1 && stats.top[0][0] !== '?' && stats.top[0][0] !== '☕')
   ));
@@ -209,7 +216,7 @@ export function roundView(room: Room, userId: string) {
   const canRun = !room.settings?.hostRuns || isCreator || !host || Boolean(host.away);
   // People whose names read alike: each gets a tag beside the name.
   const lookalikes = lookalikeIds(participants.map(p => [p.id, p.name] as const));
-  return { deckType, participants, voters, isMeSpectator, myVote, votedCount, stats, cards, allVoted, isConsensus, isCreator, suggested, anonymous, voteRecord, heroValue, finalOptions, deckFinals, outliers, canRun, lookalikes };
+  return { deckType, participants, voters, isMeSpectator, myVote, votedCount, castCount, aheadCount, aheadCards, stats, cards, allVoted, isConsensus, isCreator, suggested, anonymous, voteRecord, heroValue, finalOptions, deckFinals, outliers, canRun, lookalikes };
 }
 
 export type RoundView = ReturnType<typeof roundView>;

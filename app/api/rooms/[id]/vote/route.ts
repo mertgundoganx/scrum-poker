@@ -1,5 +1,6 @@
 import { submitVote, clearVote, roomForActor } from '@/lib/store';
 import { jsonBody, refused, roomActor, roomError, roomRoute } from '@/lib/roomRequest';
+import { syncKeptVotes } from '@/lib/keptRooms';
 
 export const POST = roomRoute('vote', async (
   request: Request,
@@ -18,5 +19,6 @@ export const POST = roomRoute('vote', async (
 
   const room = card ? submitVote(roomId, userId, card as string) : clearVote(roomId, userId);
   if (typeof room === 'string') return refused(room, 'That card is not in the deck');
+  syncKeptVotes(room);
   return Response.json(roomForActor(room, userId));
 });

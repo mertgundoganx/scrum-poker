@@ -22,7 +22,7 @@ import type { RoomAction, Refusal } from './useRoomSession';
 import { deckOptionsFor } from './decks';
 
 /** The room's bar: its name, the invite link, the deck, chat, profile and the More menu. */
-export function RoomHeader({ roomId, room, user, view, settings, chatOpen, unreadChat, chatButtonRef, toggleChat, soundOn, toggleSound, toggleKept, onOpenProfile, onShowShortcuts, onMenuOpen, roomAction, flashActionError, reportRefusal, notSaved }: {
+export function RoomHeader({ roomId, room, user, view, settings, chatOpen, unreadChat, chatButtonRef, toggleChat, soundOn, toggleSound, toggleKept, onOpenProfile, onShowShortcuts, onPresent, onMenuOpen, roomAction, flashActionError, reportRefusal, notSaved }: {
   roomId: string;
   room: Room;
   user: LocalUser;
@@ -37,6 +37,7 @@ export function RoomHeader({ roomId, room, user, view, settings, chatOpen, unrea
   toggleKept: () => Promise<void>;
   onOpenProfile: () => void;
   onShowShortcuts: () => void;
+  onPresent: () => void;
   /** The More menu opens: the room's other popovers close. */
   onMenuOpen: () => void;
   roomAction: RoomAction;
@@ -349,6 +350,8 @@ export function RoomHeader({ roomId, room, user, view, settings, chatOpen, unrea
             isHost={isCreator}
             settings={settings}
             onChangeSetting={changeSetting}
+            onChangeCardBack={back => { void roomAction('settings', { cardBack: back }); }}
+            onPresent={onPresent}
             onChangeIssueUrl={changeIssueUrl}
             onIssueUrlRefused={() => flashActionError(t.issueUrlInvalid, 5000)}
             onShowShortcuts={onShowShortcuts}

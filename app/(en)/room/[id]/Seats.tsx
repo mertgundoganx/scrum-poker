@@ -8,7 +8,7 @@ import { type RoundView } from '@/lib/room/stats';
 import { useLanguage } from '@/app/LanguageProvider';
 import { IconCoffee, IconX, IconCheck, IconArrowRight, IconUsers, IconCrown, IconBell, IconLink, IconCopy } from '@/app/icons';
 import { ROOM_TEXT } from './roomText';
-import { fill } from '@/lib/i18n';
+import { fill, plural } from '@/lib/i18n';
 import { Avatar, NameTag } from './people';
 import { IconMoon, IconSmile } from './roomIcons';
 import { Pip, CardBack, CardFace, revealChipClass } from './cards';
@@ -40,7 +40,7 @@ export function Seats({ room, user, view, reactionsOn, effectiveVote, effectiveV
 }) {
   const { t, locale } = useLanguage();
   const rt = ROOM_TEXT[locale] ?? ROOM_TEXT.en;
-  const { participants, voters, stats, allVoted, isConsensus, isCreator, anonymous, heroValue, outliers, lookalikes } = view;
+  const { participants, voters, stats, allVoted, isConsensus, isCreator, anonymous, heroValue, outliers, lookalikes, aheadCount, aheadCards } = view;
   const [kickConfirmTarget, setKickConfirmTarget] = useState<string | null>(null);
   const kickConfirmTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const nudgeCooldownRef = useRef<Set<string>>(new Set());
@@ -278,6 +278,26 @@ export function Seats({ room, user, view, reactionsOn, effectiveVote, effectiveV
               </div>
             )}
           </div>
+          {/* Cards of people who voted before the meeting and aren't here: beside the table, never with a name */}
+          {aheadCount > 0 && (
+            <div data-ahead-votes className="mt-2 px-1 flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
+              {aheadCards.length > 0 ? (
+                <>
+                  <span>{t.aheadCards}</span>
+                  <span className="inline-flex flex-wrap gap-1" dir="ltr">
+                    {aheadCards.map((card, i) => (
+                      <span key={`${i}:${card}`} className={`pc inline-flex items-center justify-center min-w-7 h-9 px-1.5 rounded-[5px] text-sm font-bold tabular-nums ${revealChipClass(card, heroValue)}`}><CardFace card={card} /></span>
+                    ))}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <CardBack className="w-5 h-7 rounded-[4px]" />
+                  <span>{plural(t.aheadCount, aheadCount, locale)}</span>
+                </>
+              )}
+            </div>
+          )}
           </div>{/* end the table */}
         </>
       )}

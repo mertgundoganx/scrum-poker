@@ -30,7 +30,7 @@ const TEAM = [
 ];
 /** The first round's cards, as the text below the round reads them. */
 const SPLIT: Record<string, string> = { a: '5', b: '8', c: '5', d: '3' };
-const SETTINGS: Room['settings'] = { autoReveal: false, anonymous: false, hostRuns: false, closed: false, reactions: false, issueUrl: '' };
+const SETTINGS: Room['settings'] = { autoReveal: false, anonymous: false, hostRuns: false, closed: false, reactions: false, issueUrl: '', cardBack: 'classic' };
 /** When each teammate's card lands, in ms: two have made up their mind early, two wait for ours. */
 const EARLY: [string, number][] = [['a', 700], ['c', 1500]];
 const AFTER_MINE: [string, number][] = [['b', 350], ['d', 800]];

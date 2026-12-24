@@ -12,6 +12,7 @@ import { fill, plural } from '@/lib/i18n';
 import { IconSkip, IconUpload } from './roomIcons';
 import { STORY_LINE, FIELD, FIELD_EDGE, OUTLINE_BTN, ICON_HOVER, ICON_BTN, QUEUE_BTN } from './styles';
 import { linkify } from './linkify';
+import { Pip, CardFace } from './cards';
 import { pasteOneLine, loadedStoryImport, loadStoryImport } from './browser';
 import dynamic from 'next/dynamic';
 import { type QueueControl } from './shared';
@@ -21,10 +22,14 @@ import type { RoomAction, Refusal } from './useRoomSession';
 const QueueItemMenu = dynamic(() => import('./QueueItemMenu').then(m => m.QueueItemMenu));
 
 /** The current story, its timer, and the queue behind it: adding, importing, ordering and editing stories. */
-export function StoryPanel({ room, canRun, issueUrl, timer, roomAction, notSaved, quietIfStale, flashActionError }: {
+export function StoryPanel({ room, canRun, canVote, cards, issueUrl, timer, roomAction, notSaved, quietIfStale, flashActionError }: {
   room: Room;
   /** We may run the round (the host, or anyone when the room allows it). */
   canRun: boolean;
+  /** We vote (we aren't a spectator): waiting stories can be voted on ahead. */
+  canVote: boolean;
+  /** The deck, for voting ahead. */
+  cards: string[];
   issueUrl: string;
   /** The shared timer, shown beside the story. */
   timer: ReactNode;
@@ -43,6 +48,10 @@ export function StoryPanel({ room, canRun, issueUrl, timer, roomAction, notSaved
   // A story just moved or removed: the control to give the keyboard back to once the queue shows it (its row is new).
   const queueFocusRef = useRef<{ index: number; control: QueueControl } | null>(null);
   const [showQueue, setShowQueue] = useState(false);
+  // The waiting story whose cards are out for a vote ahead.
+  const [earlyOpen, setEarlyOpen] = useState<string | null>(null);
+  const earlyByStory = new Map((room.early?.items ?? []).map(e => [e.item, e]));
+  const earlyAgreed = room.early?.agreed ?? 0;
   const [queueInput, setQueueInput] = useState('');
   const [queueAddedCount, setQueueAddedCount] = useState(0);
   // Stories on their way to the server: the button waits (a second click would add them twice).
@@ -53,6 +62,14 @@ export function StoryPanel({ room, canRun, issueUrl, timer, roomAction, notSaved
   const importFileRef = useRef<HTMLInputElement | null>(null);
   const queueInputRef = useRef<HTMLTextAreaElement | null>(null);
 
+  /** Vote on a waiting story ahead of its round; the same card again takes the vote back. */
+  async function voteAhead(item: string, card: string | null) {
+    await roomAction('early', card === null ? { item } : { item, card }, 0, 'POST', undefined, quietIfStale);
+  }
+  /** Record the waiting stories everyone who voted ahead agrees on. */
+  async function settleAgreed() {
+    await roomAction('early', { settle: true });
+  }
   async function skipStory() {
     await roomAction('reset', { skip: true, fromItem: room?.currentItem ?? '' }, 0, 'POST', undefined, quietIfStale);
   }
@@ -206,7 +223,11 @@ export function StoryPanel({ room, canRun, issueUrl, timer, roomAction, notSaved
       {/* On phones the timer gets its own row under the story, which keeps the full width. */}
       <div className="px-4 pt-3 pb-2.5 flex flex-col sm:flex-row sm:items-start gap-2 sm:gap-3">
         <div className="flex-1 min-w-0">
-          <p className={`eyebrow ${room.currentItem ? 'text-accent-700! dark:text-accent-400!' : ''}`}>{rt.story}</p>
+          <p className={`eyebrow ${room.currentItem ? 'text-accent-700! dark:text-accent-400!' : ''}`}>
+            {rt.story}
+            {/* Voted on again: which vote this is */}
+            {room.revotes ? <span data-vote-number className="ms-2 px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 normal-case tracking-normal">{fill(t.compareVote, { n: room.revotes + 1 })}</span> : null}
+          </p>
           {room.currentItem && storyDraft !== null ? (
             <form className="mt-1 flex items-center gap-2" onSubmit={e => { e.preventDefault(); void saveStory(); }}>
               <input value={storyDraft} onChange={e => setStoryDraft(e.target.value)} onPaste={e => pasteOneLine(e)} autoFocus maxLength={MAX_STORY} aria-label={t.editStory}
@@ -255,12 +276,19 @@ export function StoryPanel({ room, canRun, issueUrl, timer, roomAction, notSaved
         </span>
         <IconChevronDown size={16} className={`shrink-0 text-slate-500 dark:text-slate-400 transition-transform ${showQueue ? 'rotate-180' : ''}`} />
       </button>
+      {/* Waiting stories that need no discussion: everyone who voted ahead agrees */}
+      {earlyAgreed > 0 && canRun && (
+        <div role="status" className="border-t border-slate-200 dark:border-slate-800 px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2 bg-accent-50/60 dark:bg-accent-500/10 text-sm text-slate-700 dark:text-slate-200">
+          <span className="flex-1 basis-56 min-w-0">{plural(t.earlyAgreed, earlyAgreed, locale)}</span>
+          <button type="button" onClick={settleAgreed} className="h-10 sm:h-8 px-3 rounded-lg btn-primary text-white text-xs font-semibold">{t.earlySettle}</button>
+        </div>
+      )}
       {showQueue && (
         <div className="border-t border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
           {room.queue.length > 0 && (
-            <ol className="max-h-40 overflow-y-auto">
+            <ol className="max-h-64 overflow-y-auto">
               {room.queue.map((item, i) => (
-                <li key={`${i}:${item}`} data-queue-row={i} className="flex items-center gap-1 ps-2.5 text-sm text-slate-600 dark:text-slate-300 group/q">
+                <li key={`${i}:${item}`} data-queue-row={i} className="flex flex-wrap items-center gap-1 ps-2.5 text-sm text-slate-600 dark:text-slate-300 group/q">
                   <span className="text-xs text-slate-500 dark:text-slate-400 w-5 shrink-0 tabular-nums">{i + 1}.</span>
                   {queueDraft && draftRow === i ? (
                     <form className="flex-1 flex items-center gap-1.5 min-w-0" onSubmit={e => { e.preventDefault(); void saveQueueItem(); }}>
@@ -272,6 +300,24 @@ export function StoryPanel({ room, canRun, issueUrl, timer, roomAction, notSaved
                   ) : (
                     <>
                       <span className={`${STORY_LINE} flex-1 min-w-0 min-h-8 leading-8`} dir="auto" title={item}>{linkify(item, issueUrl)}</span>
+                      {/* Votes cast ahead: how many (never whose or what), and our own card */}
+                      {(earlyByStory.get(item)?.count ?? 0) > 0 && (
+                        <span data-early-count title={plural(t.earlyCount, earlyByStory.get(item)?.count ?? 0, locale)}
+                          className="shrink-0 px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums whitespace-nowrap">
+                          {plural(t.earlyCount, earlyByStory.get(item)?.count ?? 0, locale)}
+                        </span>
+                      )}
+                      {canVote && (
+                        <button type="button" data-early-vote onClick={() => setEarlyOpen(cur => (cur === item ? null : item))} aria-expanded={earlyOpen === item}
+                          aria-label={earlyByStory.get(item)?.mine ? `${fill(t.earlyVoteFor, { story: item })} (${earlyByStory.get(item)?.mine})` : fill(t.earlyVoteFor, { story: item })} title={t.earlyVote}
+                          className="shrink-0 w-10 h-10 sm:w-8 sm:h-8 rounded-lg inline-flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800">
+                          {earlyByStory.get(item)?.mine ? (
+                            <span className="pc pc-match min-w-6 h-7 px-1 rounded-[4px] inline-flex items-center justify-center text-xs font-bold" dir="ltr"><CardFace card={earlyByStory.get(item)?.mine ?? ''} /></span>
+                          ) : (
+                            <span className="w-5 h-7 rounded-[4px] border-[1.5px] border-dashed border-slate-400 dark:border-slate-500 inline-flex items-center justify-center text-slate-400 dark:text-slate-500"><Pip className="w-1.5 h-2" /></span>
+                          )}
+                        </button>
+                      )}
                       {/* From sm: the four buttons beside the story */}
                       {canRun && <span className="hidden sm:flex items-center opacity-80 sm:pointer-fine:opacity-0 sm:pointer-fine:group-hover/q:opacity-100 sm:pointer-fine:group-focus-within/q:opacity-100">
                         <button type="button" data-queue-control="up" onClick={() => moveQueueItem(i, i - 1, 'up')} disabled={i === 0} aria-label={`${t.moveUp}: ${item}`} title={t.moveUp}
@@ -302,10 +348,24 @@ export function StoryPanel({ room, canRun, issueUrl, timer, roomAction, notSaved
                       )}
                     </>
                   )}
+                  {/* The deck, to vote on this story ahead of its round */}
+                  {canVote && earlyOpen === item && !(queueDraft && draftRow === i) && (
+                    <div role="group" aria-label={fill(t.earlyVoteFor, { story: item })} className="basis-full flex flex-wrap items-center gap-1.5 pb-2 pt-0.5" dir="ltr">
+                      {cards.map(card => {
+                        const mine = earlyByStory.get(item)?.mine === card;
+                        return (
+                          <button key={card} type="button" aria-pressed={mine} aria-label={fill(t.voteFor, { card })}
+                            onClick={() => { void voteAhead(item, mine ? null : card); }}
+                            className={`pc pc-play min-w-10 h-11 sm:min-w-8 sm:h-9 px-1.5 rounded-md text-sm font-bold ${mine ? 'pc-match' : ''}`}><CardFace card={card} /></button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </li>
               ))}
             </ol>
           )}
+          {room.queue.length > 0 && canVote && <p className="text-xs text-slate-500 dark:text-slate-400">{t.earlyHint}</p>}
           {openQueueMenu && (
             <QueueItemMenu
               anchor={openQueueMenu.anchor}

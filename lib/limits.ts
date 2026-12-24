@@ -29,6 +29,8 @@ export const MAX_CARD = 4;
 
 /** Stories waiting in the queue (more are dropped). */
 export const MAX_QUEUE = 100;
+/** Votes cast ahead on queued stories, in one room (a team of ten on a full queue). */
+export const MAX_EARLY_VOTES = 1000;
 /** People in a room. */
 export const MAX_PARTICIPANTS = 50;
 /** Characters in a room code. */
@@ -42,3 +44,5 @@ export const TIMER_LIMITS_MS = [60_000, 120_000, 180_000, 300_000, 600_000] as c
 export const REACTIONS = ['👍', '🎉', '🤔', '⏰', '☕', '😂'] as const;
 /** The avatars to pick from; anything else is stored as none (the name's initial). */
 export const AVATARS = ['🐶', '🐱', '🐻', '🐼', '🦊', '🐯', '🦁', '🐸', '🦋', '🦄', '🦉', '🐙', '🦅', '🦜', '⭐'] as const;
+/** The backs the room's cards can have; the first is the default. */
+export const CARD_BACKS = ['classic', 'navy', 'forest', 'plum', 'graphite'] as const;

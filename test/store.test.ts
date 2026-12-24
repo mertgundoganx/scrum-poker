@@ -787,7 +787,9 @@ describe('a kept room opened again', () => {
     assert.equal(room.deckType, 'tshirt');
     assert.equal(room.settings.autoReveal, true);
     assert.equal(room.settings.issueUrl, 'https://example.atlassian.net/browse/{key}');
-    assert.deepEqual(room.queue, ['Next up']);
+    // The first story waiting is on the table, as when stories are added to an empty room.
+    assert.equal(room.currentItem, 'Next up');
+    assert.deepEqual(room.queue, []);
     assert.deepEqual(room.history, [{ item: 'Done before', votes: {}, deckType: 'tshirt', ts: 1_700_000_000_000, final: 'M' }]);
     assert.equal(room.kept, true);
     assert.equal(room.creatorId, '');

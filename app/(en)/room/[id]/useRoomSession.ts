@@ -92,7 +92,7 @@ export function useRoomSession({ roomId, soundOnRef, chatOpenRef, reactionLayerR
 
   /**
    * Apply a room snapshot unless a newer one is already shown. Snapshots
-   * leave out the round history and the queue when they haven't changed;
+   * leave out the round history, the queue and the votes cast ahead when they haven't changed;
    * keep ours then.
    */
   const applyRoom = useCallback((next: Room): boolean => {
@@ -103,7 +103,7 @@ export function useRoomSession({ roomId, soundOnRef, chatOpenRef, reactionLayerR
       const offset = next.serverNow - Date.now();
       setClockOffset(prev => (Math.abs(prev - offset) < 50 ? prev : offset));
     }
-    setRoom(prev => ({ ...next, history: next.history ?? prev?.history ?? [], queue: next.queue ?? prev?.queue ?? [] }));
+    setRoom(prev => ({ ...next, history: next.history ?? prev?.history ?? [], queue: next.queue ?? prev?.queue ?? [], early: next.early ?? prev?.early }));
     return true;
   }, []);
 

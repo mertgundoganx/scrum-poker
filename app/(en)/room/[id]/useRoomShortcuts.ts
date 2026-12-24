@@ -41,7 +41,7 @@ export function useRoomShortcuts({ room, derived, countdown, pendingVote, finalP
       return;
     }
     if (lower === 'r') {
-      if (derived.canRun && !room.revealed && !room.locked && countdown === null && derived.votedCount > 0) { e.preventDefault(); void startReveal(); }
+      if (derived.canRun && !room.revealed && !room.locked && countdown === null && derived.castCount > 0) { e.preventDefault(); void startReveal(); }
       return;
     }
     if (lower === 'n') {

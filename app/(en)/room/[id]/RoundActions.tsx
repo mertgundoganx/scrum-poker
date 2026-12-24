@@ -29,7 +29,7 @@ export function RoundActions({ room, view, countdown, chosenFinal, reactionsOn, 
   quietIfStale: Refusal;
 }) {
   const { t, locale } = useLanguage();
-  const { voters, votedCount, stats, allVoted, isConsensus, suggested, canRun } = view;
+  const { voters, votedCount, castCount, stats, allVoted, isConsensus, suggested, canRun } = view;
   const [resultCopied, setResultCopied] = useState(false);
   return (
     <div className="relative flex flex-wrap items-center gap-2 justify-center">
@@ -46,8 +46,8 @@ export function RoundActions({ room, view, countdown, chosenFinal, reactionsOn, 
         ) : !canRun ? (
           <p className="h-12 inline-flex items-center gap-2 px-4 text-sm font-medium text-slate-500 dark:text-slate-400"><IconCrown size={15} className="shrink-0 text-slate-500 dark:text-slate-400" />{t.hostRunsHint}</p>
         ) : (
-          <button type="button" onClick={startReveal} disabled={votedCount === 0}
-            className={`min-h-12 px-8 py-3 rounded-lg font-bold text-base flex items-center gap-2 ${votedCount > 0
+          <button type="button" onClick={startReveal} disabled={castCount === 0}
+            className={`min-h-12 px-8 py-3 rounded-lg font-bold text-base flex items-center gap-2 ${castCount > 0
               ? 'btn-primary text-white active:scale-[0.98]'
               : 'bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
             }`}
@@ -82,7 +82,7 @@ export function RoundActions({ room, view, countdown, chosenFinal, reactionsOn, 
                 let value = suggested ?? '';
                 if (!value && stats?.type === 'numeric') value = String(stats.avg);
                 else if (!value && stats?.type === 'freq' && stats.top.length) value = stats.top[0][0];
-                const txt = `${label}: ${value} (${plural(t.voteCount, votedCount, locale)}${isConsensus ? ` · ${t.consensus}` : ''})`;
+                const txt = `${label}: ${value} (${plural(t.voteCount, castCount, locale)}${isConsensus ? ` · ${t.consensus}` : ''})`;
                 navigator.clipboard?.writeText(txt).then(() => {
                   setResultCopied(true);
                   setTimeout(() => setResultCopied(false), 2000);
