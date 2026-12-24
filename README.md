@@ -9,7 +9,10 @@ Free, real-time planning poker for agile teams, in the browser.
 **[scrumpokerplay.com](https://www.scrumpokerplay.com)**
 
 [![CI](https://github.com/mertgundoganx/scrum-poker/actions/workflows/ci.yml/badge.svg)](https://github.com/mertgundoganx/scrum-poker/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/mertgundoganx/scrum-poker?color=23262d)](https://github.com/mertgundoganx/scrum-poker/releases)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-23262d)](LICENSE)
+
+<img src="docs/screenshots/room.png" alt="A revealed round in a room of five: three fives, an eight and a thirteen, with eight as the suggested estimate" width="820">
 
 </div>
 
@@ -20,19 +23,23 @@ change to the room over Server-Sent Events, and copies it to Redis.
 
 ## Features
 
+- **A room in seconds**: type your name and share the link; a demo round on the home page shows how it goes
 - **Decks**: Scrum, Fibonacci, T-shirt sizes, powers of 2, or your own cards
 - **Real-time voting**: votes stay hidden until the reveal, then show consensus, a suggested estimate and the spread
 - **Story queue**: paste a list or import a CSV from Jira, Linear or a spreadsheet; export the results as CSV
-  or Markdown
+  or Markdown, or share a short summary of the session
 - **Shared timer** that counts up or down, plus chat, emoji reactions and nudges
 - **Host controls**: remove people, hand over the host role, run the round alone, close the room to newcomers;
   anonymous voting and auto-reveal
 - **Kept rooms**: the same link every sprint, with its setup and story queue; the owner link opens it as host on
   any device
 - **7 languages**: English, Türkçe, Deutsch, Français, Italiano, العربية (right to left) and 中文
+- **Tools beside the room**: [printable cards](https://www.scrumpokerplay.com/printable-planning-poker-cards)
+  for any deck, a [sprint velocity calculator](https://www.scrumpokerplay.com/sprint-velocity-calculator), and
+  a [guide for Jira issues](https://www.scrumpokerplay.com/jira-planning-poker)
 - **Light and dark theme**, keyboard shortcuts, accessibility checked with axe (WCAG 2.1 AA), installable as an
   app
-- **No account**: no e-mail addresses or passwords are stored
+- **No account, no ads, no tracking cookies**: no e-mail addresses or passwords are stored
 
 ## Quick start
 
@@ -74,7 +81,8 @@ stops. With it, rooms survive a restart: start one with `docker run -d -p 6379:6
 
 The Playwright tests run against a production build on port 3100;
 [CONTRIBUTING.md](CONTRIBUTING.md#running-the-tests) shows how to start one; the unit tests need nothing running. [CI](.github/workflows/ci.yml) runs all
-but the load test on every push to `master` and every pull request.
+but the load test on every push to `master` and every pull request, next to a review of new dependencies and
+GitHub's CodeQL analysis.
 
 ## Deployment
 
@@ -99,6 +107,7 @@ Running your own instance:
 app/(en)/          English pages and the room (/room/<code>)
 app/[lang]/        The same pages in the other six languages (/tr, /de/guide, …)
 app/api/rooms/     The room API
+app/tools/         The tools inside content pages (printable cards, velocity calculator)
 lib/               Room state (store.ts), kept rooms, limits, security checks, translations
 test/              Unit tests of lib/
 proxy.ts           Guards in front of the API, and the room page's Content-Security-Policy
@@ -107,12 +116,17 @@ scripts/           React Compiler check, load test, page weight, unit test setup
 ```
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how a room works, identity and kept rooms, the security
-measures and limits, and where each piece of code lives.
+measures and limits, and where each piece of code lives. [CHANGELOG.md](CHANGELOG.md) lists what changed in each
+release.
 
 ## Contributing
 
 Bug reports, translations, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains the
 setup, the conventions and the checks, and the [Code of Conduct](CODE_OF_CONDUCT.md) applies everywhere.
+
+Native speakers are especially welcome: the six translations were written with machine help, and a sentence that
+reads wrong in your language is worth a [translation fix](https://github.com/mertgundoganx/scrum-poker/issues/new?template=translation.yml).
+[SUPPORT.md](SUPPORT.md) says where to go with everything else.
 
 ## Security
 

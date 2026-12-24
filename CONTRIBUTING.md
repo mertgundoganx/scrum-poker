@@ -15,6 +15,8 @@ Thanks for wanting to make Scrum Poker Online better. Bug reports, ideas, transl
 ## Before you start
 
 - **Bugs**: open an issue with the steps to reproduce it, what you expected and what happened.
+- **Translations**: a sentence that reads wrong in your language is a welcome issue or pull request; see
+  [Text and translations](#text-and-translations).
 - **Features**: open an issue first and describe the problem it solves, so we can agree on the approach before you
   write code.
 - **Security problems**: please don't open an issue; follow [SECURITY.md](SECURITY.md).
@@ -92,7 +94,15 @@ pnpm test:layout
   ```
 
 CI runs on every push to `master` and every pull request, with Redis: one job runs `pnpm typecheck`, `pnpm lint`,
-`pnpm test:unit`, `pnpm check:compiler`, `pnpm build` and `pnpm test:e2e`; a second job builds and runs `pnpm test:layout`.
+`pnpm test:unit`, `pnpm check:compiler`, `pnpm build`, `pnpm check:weight` and `pnpm test:e2e`; a second job builds
+and runs `pnpm test:layout`. Two more checks run on every pull request: a
+[dependency review](.github/workflows/dependency-review.yml), which fails when a new dependency has a known
+vulnerability of moderate severity or worse, and GitHub's CodeQL analysis (set up in the repository's settings, not
+by a workflow file).
+
+**Page weight** (`pnpm check:weight`, against the running build): the gzipped HTML, CSS and JavaScript of eight
+pages must stay within [`scripts/page-budget.json`](scripts/page-budget.json). When a change needs more, raise the
+budget in the same pull request and say why.
 
 ## Code conventions
 
@@ -124,6 +134,8 @@ please follow it too.
   codes in [Input rules](docs/ARCHITECTURE.md#input-rules). A new room route is wrapped in `roomRoute()`.
 - **Accessibility**: real buttons and labels, keyboard access, visible focus, `aria-*` where the role isn't obvious,
   and enough contrast in both themes. The axe scan in `e2e/a11y.spec.ts` checks every page.
+- **Logs hold no room content**, and room codes and participant ids only as tags: log them under the field names
+  in `lib/logTag.ts` (`roomId`, `userId`, …), never inside the message text.
 - **Dependencies**: the app has seven runtime dependencies, all pinned to exact versions, and much is written by
   hand to keep it that way (CSV import, rate limiting, sounds, the load test). Please ask in an issue before adding
   one, and pin it exactly. Dependabot proposes updates weekly; major versions of Next.js, TypeScript and
@@ -155,7 +167,10 @@ Arabic (`ar`, right to left) and Chinese (`zh`). Text the visitor sees never goe
   Changes to their meaning are for the operator to make; corrections of translations are welcome.
 
 If you can't translate a language, leave the English text and say so in the pull request; someone will translate
-it. Native speakers improving existing translations are very welcome.
+it. Native speakers improving existing translations are very welcome: the six translations were written with
+machine help and checked for terms and consistency, not by a native speaker of each language. Names of buttons in
+other products (a browser's print dialog, Jira's menus) are quoted only where the label is certain; otherwise the
+sentence describes the option.
 
 ## Adding a page, an article or a language
 
@@ -166,6 +181,10 @@ it. Native speakers improving existing translations are very welcome.
    `app/(en)/guide/page.tsx` and `app/[lang]/guide/page.tsx`).
 3. Its English path in `CONTENT_PATHS` in `lib/localePath.ts`, its entry in `app/sitemap.ts`, and its title and
    description in every `lib/meta/<code>.ts` (`MetaPage` in `lib/meta/types.ts`).
+
+**A tool inside a content page** (like the printable cards and the velocity calculator): a client component in
+`app/tools/`, its logic in `lib/tools/` with unit tests, its labels in the page's content files (`LandingContent` in
+`app/landingTypes.ts`), rendered by `app/LandingBody.tsx`.
 
 **A blog article**:
 
@@ -213,5 +232,7 @@ again, go through `cleanRestoredRoom()` in `lib/store.ts`; extend it there.
   (light and dark theme, phone and desktop).
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org):
   `feat: …`, `fix: …`, `perf: …`, `docs: …`, `chore: …`, with the reason in the body when it isn't obvious.
-- All CI checks must pass: type check, lint, unit tests, React Compiler check, build, end-to-end tests and the
-  layout audit.
+- All CI checks must pass: type check, lint, unit tests, React Compiler check, build, page weight, end-to-end
+  tests and the layout audit.
+- A change visitors or operators will notice gets a line in [CHANGELOG.md](CHANGELOG.md), under the unreleased
+  version.

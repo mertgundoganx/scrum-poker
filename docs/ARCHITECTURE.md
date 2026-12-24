@@ -152,7 +152,8 @@ holds its **owner key** (`lib/keptRooms.ts` on the server, `lib/ownedRooms.ts` i
 | Malformed input | Every field is type-checked; a body that isn't a JSON object, or a mistyped field, is a 400 and changes nothing (see [Input rules](#input-rules)) |
 | Look-alike names | All text is NFC-normalized; invisible and direction-changing characters (bidi overrides and isolates, zero-width spaces, fillers that render as nothing, Unicode tags) are removed, and so are joiners that join nothing. Names that still read alike (`lib/confusables.ts`) are pointed out in the room, not refused |
 | Flooding | In-memory rate limits per IP address (per /64 for IPv6), per network for a few, per person and per action; caps on rooms, seats, streams and kept rooms, per address, per network (rooms and streams) and in total; round history trimmed by size |
-| A client that stops reading | An event stream with more than 512 KB waiting to be read is dropped and its backlog freed (`lib/eventStream.ts`); a page that was only slow reconnects |
+| A client that stops reading | An event stream with more than 512 KB waiting to be read is dropped, its backlog freed and its connection closed (`lib/eventStream.ts`); a page that was only slow reconnects |
+| Reading the logs | Logs hold no room content (names, stories, votes, chat, keys, addresses). Room codes and participant ids appear only as tags keyed with `ROOM_TOKEN_SECRET` (`lib/logTag.ts`): the lines about one room can be followed, but a log gives no way into it |
 | Unmasking an anonymous vote | Revealed cards come as a sorted list without names; the card of someone who leaves or is removed after the reveal stays in it, since the one that went missing would be theirs |
 | Spoofed client address | `CF-Connecting-IP` is believed only when the request reached the app through a Cloudflare address (`lib/clientIp.ts`) |
 | Cross-site scripting | React escapes all user text; links in stories are http or https only and built as elements (`rel="noopener noreferrer nofollow"`); a Markdown export escapes what would make a story an image, a link or HTML where it is pasted; the issue link pattern is an https address with `{key}` in its path, query or fragment. The room page, the only one that shows what people type, gets a Content-Security-Policy per request from `proxy.ts`: no inline script but Next's (with a fresh nonce) and ours (by SHA-256 hash, `lib/inlineScripts.ts`). The other pages are built once and show nothing other visitors typed (the home page lists the names of rooms this browser opened, from its own storage); their static policy in `next.config.ts` allows inline scripts, since a built page can't carry a nonce (see below). Both take styles from our own files only (`style-src 'self'`; only the style attribute stays inline) and limit script origins, connections and frames. The home page opens rooms with a full page load, so a room never runs under the static policy |
@@ -292,6 +293,10 @@ Rate limits (sliding windows, in memory; "network" is an IPv4 /24 or an IPv6 /48
   and the room add theirs with `MoreTranslations`). A client component that starts using a new key must add it to
   its list there. Titles and descriptions for search engines are in `lib/meta/<code>.ts`; `lib/seo.ts` builds the
   canonical, hreflang and Open Graph data. Links go through `localizedPath()` (`lib/localePath.ts`).
+- **Installed as an app.** Each language has its own web app manifest (`lib/webManifest.ts`): English at
+  `/manifest.webmanifest`, the others at `/<code>/manifest.webmanifest`, linked from that language's pages. The app
+  installed from `/tr` has a Turkish name and opens on `/tr`; each manifest has its own `id`, and the English one
+  keeps `/`, which the apps installed before are known by.
 - **Choosing a language.** The language menus go to the same page in the chosen language and save the choice; an
   English page sends a visitor with a saved choice (or, once per visit, a browser language the site has) to their
   language. The room and the 404 page (`app/global-not-found.tsx`) have one address for everyone and pick the
@@ -334,6 +339,13 @@ All settings are environment variables, described in [`.env.example`](../.env.ex
 | `ROOM_TOKEN_SECRET` | yes | Signs the room cookies (see [Identity](#identity)). 32 characters or more (`openssl rand -base64 32`); a shorter one is refused in production |
 | `REDIS_URL` | no, but use it in production | Room snapshots that survive a restart or deploy, and kept rooms. Nothing else is stored there |
 | `LOG_LEVEL` | no | `trace`, `debug`, `info`, `warn` or `error` (default `info` in production, `debug` otherwise) |
+
+Log lines name rooms and people by tag, not by code or id. To find a room's lines, compute its tag on the server
+(`CODE` is the room's code):
+
+```bash
+node -e "console.log(require('crypto').createHmac('sha256', process.env.ROOM_TOKEN_SECRET).update('log:CODE').digest('base64url').slice(0, 10))"
+```
 
 The app listens on port 3000; the Docker image sets `PORT` and `HOSTNAME`.
 
@@ -408,6 +420,8 @@ app/
   blog/, guide/, privacy/, terms/, …   Page components and their per-language content
   blog/articles.ts          Every blog article: its content per language, related posts, dates
   sitemap.ts                The sitemap: every page in every language
+  manifest.ts               The English web app manifest; [lang]/manifest.webmanifest/ serves the others
+  tools/                    Tools inside content pages: printable cards, velocity calculator
   global-not-found.tsx      The 404 page
 lib/
   store.ts                  Rooms: state, actions, presence, broadcasting, Redis persistence, deploy handover
@@ -427,6 +441,10 @@ lib/
                             (stats.ts), exports (export.ts), name tags for look-alike names (names.ts)
   inlineScripts.ts          Our inline scripts (theme, service worker, owner key), allowed by hash on the room page
   logger.ts                 Logging (pino), without room content
+  logTag.ts                 Room codes and participant ids as the logs carry them: keyed tags
+  eventStream.ts            The body of an event stream, with a bound on what waits to be read
+  webManifest.ts            The web app manifest in each language
+  tools/                    The arithmetic of the tools in content pages (velocity)
   translations.ts           The languages, and loading a dictionary in the browser
   locales/                  Interface text, one file per language
   dictionaries.ts           Which interface text each page sends to the browser

@@ -273,7 +273,7 @@ Ordered by effect for the effort. The numbered claims of the brief are marked *c
   **Not run yet**: they run on GitHub, and nothing has been pushed.
 
   Not changed, noted: a dropped stream makes Next log "failed to pipe response" with a stack once; log lines
-  carry room codes with participant ids (no names, text, keys or addresses), so log access is room access.
+  carry room codes with participant ids (no names, text, keys or addresses), so log access is room access. (Both changed later: see the last entry.)
 
 - **Stage 6, SEO and content.**
 
@@ -303,7 +303,7 @@ Ordered by effect for the effort. The numbered claims of the brief are marked *c
   French interface exports them in that language. Test first, then the common German, French, Italian and
   Turkish names were added (`lib/storyImport.ts`).
 
-  Left as it is: the web app manifest is English only (one manifest per site; a per-language one would need
+  Left as it was at this stage (changed later, see the last entry): the web app manifest is English only (one manifest per site; a per-language one would need
   an address per language for little gain).
 
 - **Stage 7, growth.** Checks for stages 6 and 7 together: typecheck, lint, compiler (128, none skipped),
@@ -362,7 +362,51 @@ Ordered by effect for the effort. The numbered claims of the brief are marked *c
   - Cloudflare changes the HTML in two ways today: Email Address Obfuscation (a script on every page) and
     the bot check's script. Both run under the room's nonce policy without a violation.
 
-  *Waiting for a decision* (given in the conversation, with risk and rollback): DNSSEC, CAA records, a
-  stricter DMARC and SPF, Email Address Obfuscation, Crawler Hints (it comes with terms to accept), a rate
-  limiting rule, Certificate Transparency Monitoring.
+  *Changed after the owner's decision* (same checks after them: home page, `/tr`, `/api/health` and a real
+  two-person round on the live site, all clean):
+
+  | Setting | Old | New | Why |
+  |---|---|---|---|
+  | DMARC policy | none | quarantine | The domain only receives mail (Email Routing); a week of reports showed nobody sending as it |
+  | SPF | soft fail (`~all`) | fail (`-all`) | Same: no other sender exists |
+  | CAA | none | Let's Encrypt, next to the CAs Cloudflare adds for its own certificates | Only the CAs in use may issue; every certificate ever logged for the domain came from them |
+  | DNSSEC | off | on | Signed answers; the registrar is Cloudflare, so the DS record is added by it, not by hand |
+  | Certificate Transparency Monitoring | off | on | An e-mail when anyone issues a certificate for the domain |
+  | Email Address Obfuscation | on | off | It put a script into every page to hide one address that is public anyway |
+  | Crawler Hints | off | on | Search engines are told when a page changes |
+
+  *Decided against*: a rate limiting rule. Whole teams reach the site from one address (an office, a VPN), and
+  the application's own limits already count per person where they can.
+
+  *Not possible on this plan*: taking Bot Fight Mode off `/api/*`. It has not blocked a room so far.
+
+- **After the stages: what the final report listed as open.** Checks: typecheck, lint, compiler (128, none
+  skipped), unit tests (244), build, page weight within budget, e2e (163 passed), layout (172 passed); the
+  browser console of a two-person round is clean.
+
+  - *Translations.* The three new pages and the new interface text were read again in each of the six
+    languages against the English and against the terms the site already uses: 111 strings changed. Labels
+    of a browser's print dialog are quoted only where they are certain ("Save as PDF" and its field);
+    "Fit to page", which Chrome does not show for web pages, became a description in all seven languages.
+    Still true: no native speaker has read them. The README, CONTRIBUTING and a new issue form ask for one.
+  - *Jira exports in other languages.* The import reads Chinese column names too, and the German, French and
+    Italian pages now say that their Jira's own column names work.
+  - *Logs.* Room codes and participant ids are logged as tags keyed with the room secret (`lib/logTag.ts`).
+  - *A dropped event stream* ends as an abort, which Next closes without logging a stack. Measured on the
+    built server with a reader that stops reading: cut at 0.92 MB of 3.3 MB, no "failed to pipe" line.
+  - *Restore.* After an anonymous reveal the cards of people who left survive a restart as well.
+  - *T-shirt sizes.* Halfway between two sizes the suggestion is now the larger one, as with numbers.
+  - *Lock after reveal.* Answers `round_changed`, as the error table says.
+  - *Manifest.* One per language (`lib/webManifest.ts`).
+  - *CodeQL.* The repository already runs GitHub's default CodeQL setup; the workflow file added in stage 5
+    would have been refused next to it and is removed. The default setup now runs the extended query suite.
+  - *CI.* The first job keeps the name the branch ruleset requires.
+  - *JavaScript weight.* Looked at chunk by chunk: of the 155 KB a content page loads, about 16 KB is this
+    project's code and the rest is React and Next. The 0.9 percent over the baseline is the framework's own
+    growth between 16.4 and 16.5; it was not hidden by cutting features. The budget holds it where it is.
+  - *Memory under load.* One more run: 14,510 requests, p50 1.6 ms, p95 4.7 ms, p99 10.7 ms, no errors, peak
+    365 MB (baseline 347 MB in its single run; five runs since range from 352 to 367). Not worse beyond
+    noise, not better.
+  - *Still open*: a native speaker's reading of the translations; an attacker spread over many networks is
+    Cloudflare's to stop, not the application's.
 
