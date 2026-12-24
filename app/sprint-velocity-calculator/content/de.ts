@@ -17,7 +17,7 @@ const de: LandingContent = {
           ul: [
             '**Durchschnittliche Velocity** ist die Summe der abgeschlossenen Punkte, geteilt durch die Zahl der Sprints. Es zählt nur Arbeit, die die Definition of Done erfüllt hat; eine Story, die „fast fertig“ ist, zählt in dem Sprint, in dem sie fertig wird.',
             '**Spanne** sind dein langsamster und dein bester Sprint. Sie wird bewusst nicht hinter dem Durchschnitt versteckt: Der Abstand zwischen beiden zeigt, wie unsicher deine Prognose ist.',
-            '**Prognose** teilt die im Backlog verbleibenden Punkte durch jedes dieser drei Tempi und rundet auf ganze Sprints auf, denn ein Release wird nicht mitten im Sprint ausgeliefert.',
+            '**Prognose** teilt die im Backlog verbleibenden Punkte durch jeden dieser drei Werte und rundet auf ganze Sprints auf, denn ein Release wird nicht mitten im Sprint ausgeliefert.',
           ],
         },
         { example: '**Beispiel.** Ein Team hat 21, 18, 25 und 23 Punkte abgeschlossen. Der Durchschnitt liegt bei 21,8 Punkten pro Sprint, die Spanne bei 18 bis 25. Bei 120 verbleibenden Punkten sind das 6 Sprints im Durchschnittstempo, 5, wenn jeder Sprint so läuft wie der beste, und 7, wenn jeder so läuft wie der langsamste. Bei zweiwöchigen Sprints: etwa 12 Wochen, plus oder minus zwei.' },
@@ -27,7 +27,7 @@ const de: LandingContent = {
       title: 'Wie viele Sprints du eingeben solltest',
       blocks: [
         { p: 'Ab drei Sprints lohnt sich der Blick überhaupt erst, bei fünf bis acht landen die meisten Teams. Mit weniger entscheidet ein einziger ungewöhnlicher Sprint über das Ergebnis; mit deutlich mehr bildest du den Durchschnitt über ein Team, eine Codebasis und eine Art zu schätzen, die es so nicht mehr gibt. Der Rechner verwendet höchstens die letzten 24 Werte.' },
-        { p: 'Lass einen ungewöhnlichen Sprint drin, solange du nicht sicher bist, dass er sich nicht wiederholt. Der Sprint, in dem das halbe Team krank war, gehört dazu, wie dein Team über ein Jahr hinweg arbeitet; der Sprint vor der Umstellung der Sprint-Länge gehört nicht dazu.' },
+        { p: 'Lass einen ungewöhnlichen Sprint drin, solange du nicht sicher bist, dass er sich nicht wiederholt. Der Sprint, in dem das halbe Team krank war, gehört zu dem Bild, wie dein Team übers Jahr hinweg arbeitet; der Sprint vor der Umstellung der Sprint-Länge nicht.' },
       ],
     },
     {
@@ -45,7 +45,7 @@ const de: LandingContent = {
             '**Keine Produktivitätskennzahl.** Punkte sind die eigene, relative Skala eines Teams. Ein Team, das 40 abschließt, leistet nicht doppelt so viel wie eines, das 20 abschließt.',
             '**Nicht zwischen Teams vergleichbar**, aus demselben Grund.',
             '**Kein Ziel.** Sobald die Velocity zur Vorgabe wird, wachsen die Schätzungen ihr entgegen, und die Zahl sagt nichts mehr aus.',
-            '**Keine Stunden.** Wenn du den Unterschied ausführlich nachlesen möchtest: [Story Points vs. Stunden](/blog/story-points-vs-hours).',
+            '**Keine Stunden.** Wenn du den Unterschied ausführlich nachlesen möchtest: [Story Points oder Stunden?](/blog/story-points-vs-hours).',
           ],
         },
         { p: 'Die ausführliche Fassung, auch dazu, was du tun kannst, wenn die Velocity von Sprint zu Sprint schwankt, steht in [Agile Velocity erklärt](/blog/agile-velocity).' },
@@ -54,7 +54,7 @@ const de: LandingContent = {
     {
       title: 'Eine stabilere Velocity beginnt mit stabileren Schätzungen',
       blocks: [
-        { p: 'Ein großer Teil der Schwankungen in der Velocity eines Teams kommt von Schätzungen, die ein oder zwei Stimmen abgegeben haben, oder von Stories, die zum Schätzen eigentlich zu groß waren. Gemeinsames Schätzen, bei dem die Stimmen verdeckt bleiben, bis alle gewählt haben, gleicht das aus: Die Ausreißer erklären sich, und Stories, bei denen die Karten weit auseinanderliegen, werden aufgeteilt, bevor sie in einen Sprint kommen. Genau dafür gibt es [Planning Poker](/blog/what-is-planning-poker), und ein Raum ist in wenigen Sekunden geöffnet.' },
+        { p: 'Ein großer Teil der Schwankungen in der Velocity eines Teams kommt von Schätzungen, hinter denen nur ein oder zwei Stimmen stehen, oder von Stories, die zum Schätzen eigentlich zu groß waren. Gemeinsames Schätzen, bei dem die Stimmen verdeckt bleiben, bis alle gewählt haben, gleicht das aus: Die Ausreißer erklären sich, und Stories, bei denen die Karten weit auseinanderliegen, werden aufgeteilt, bevor sie in einen Sprint kommen. Genau dafür gibt es [Planning Poker](/blog/what-is-planning-poker), und ein Raum ist in wenigen Sekunden geöffnet.' },
       ],
     },
   ],
@@ -71,7 +71,7 @@ const de: LandingContent = {
   relatedTitle: 'Weiterlesen',
   related: [
     { href: '/blog/agile-velocity', label: 'Agile Velocity erklärt' },
-    { href: '/blog/story-points-vs-hours', label: 'Story Points vs. Stunden' },
+    { href: '/blog/story-points-vs-hours', label: 'Story Points oder Stunden?' },
     { href: '/blog/sprint-planning-checklist', label: 'Checkliste für die Sprint-Planung' },
     { href: '/fibonacci-planning-poker', label: 'Fibonacci-Planning-Poker' },
     { href: '/jira-planning-poker', label: 'Planning Poker für Jira-Issues' },

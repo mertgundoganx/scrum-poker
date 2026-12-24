@@ -49,7 +49,7 @@ const de: SiteMeta = {
     },
     velocity: {
       title: 'Sprint-Velocity-Rechner',
-      description: 'Kostenloser Sprint-Velocity-Rechner: Story Points der letzten Sprints eingeben, Durchschnitt, Spanne und eine Prognose der Sprints für dein Backlog erhalten.',
+      description: 'Kostenloser Sprint-Velocity-Rechner: Story Points der letzten Sprints eingeben, Durchschnitt, Spanne und Prognose der verbleibenden Sprints fürs Backlog erhalten.',
     },
     jira: {
       title: 'Planning Poker für Jira, ohne Plugin',

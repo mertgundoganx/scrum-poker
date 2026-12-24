@@ -17,9 +17,9 @@ const de: LandingContent = {
           ol: [
             '**Druck einen Satz pro Person.** Alle brauchen ein vollständiges Deck, um unabhängig abstimmen zu können. Stell die Anzahl der Exemplare im Druckdialog also auf die Zahl der Schätzenden ein, plus einen Satz als Reserve.',
             '**Nimm schweres Papier.** Bei Karton mit 200 bis 250 g/m² scheint der Wert nicht auf der Rückseite durch. Bei normalem Büropapier druckst du auf ein farbiges Blatt oder klebst den Bogen vor dem Schneiden auf ein zweites.',
-            '**Lass die Skalierung bei 100 %.** Die Karten sind in drei Spalten und drei Reihen angeordnet. „An Seite anpassen“ ist in Ordnung; noch kleiner sind sie über den Tisch hinweg nur schwerer zu lesen.',
+            '**Lass die Skalierung bei 100 %.** Die Karten sind in drei Spalten und drei Reihen angeordnet. Passt der Druckdialog den Bogen an die Seite an, ist das in Ordnung; noch kleiner sind die Karten über den Tisch hinweg nur schwerer zu lesen.',
             '**Schneide an den gestrichelten Linien.** Eine Schneidemaschine liefert sauberere Kanten als eine Schere und braucht eine Minute pro Bogen.',
-            '**Lieber ein PDF?** Wähle im Druckdialog „Als PDF speichern“ als Drucker. Die Datei enthält denselben Bogen und kann direkt an die Person gehen, die den guten Drucker hat.',
+            '**Lieber ein PDF?** Wähle im Druckdialog als Ziel (oder Drucker) „Als PDF speichern“. Die Datei enthält denselben Bogen und kann direkt an die Person gehen, die den guten Drucker hat.',
           ],
         },
       ],
@@ -37,7 +37,7 @@ const de: LandingContent = {
             { title: 'Eigenes', cards: '2 bis 20 Karten, je bis zu 4 Zeichen', desc: 'Eine Skala von 1 bis 5, S / M / L oder ein Deck aus neun Karten, das auf eine einzige Seite passt.' },
           ],
         },
-        { p: 'Wenn du Papier sparen willst, bekommt mit einem eigenen Deck aus neun Karten wie `1, 2, 3, 5, 8, 13, 20, ?, ☕` jede Person genau eine Seite. Was die einzelnen Werte und die beiden Sonderkarten bedeuten, steht unter [Planning-Poker-Karten](/planning-poker-cards).' },
+        { p: 'Wenn du Papier sparen willst: Mit einem eigenen Deck aus neun Karten wie `1, 2, 3, 5, 8, 13, 20, ?, ☕` bekommt jede Person genau eine Seite. Was die einzelnen Werte und die beiden Sonderkarten bedeuten, steht unter [Planning-Poker-Karten](/planning-poker-cards).' },
       ],
     },
     {
@@ -64,10 +64,10 @@ const de: LandingContent = {
   ],
   faqTitle: 'Häufig gestellte Fragen',
   faq: [
-    { q: 'Ist das Deck zum Ausdrucken kostenlos?', a: 'Ja. Es gibt keine Registrierung, kein Wasserzeichen und keine Grenze, wie oft du druckst. Die Karten zeichnet dein Browser; an uns wird nichts gesendet.' },
+    { q: 'Ist das Deck zum Ausdrucken kostenlos?', a: 'Ja. Es gibt keine Registrierung, kein Wasserzeichen und keine Begrenzung, wie oft du druckst. Die Karten zeichnet dein Browser; an uns wird nichts gesendet.' },
     { q: 'Wie bekomme ich die Karten als PDF?', a: 'Klick auf die Drucken-Schaltfläche und wähle als Ziel „Als PDF speichern“ (oder „Microsoft Print to PDF“). Das bietet jeder aktuelle Browser auf dem Desktop und auf dem Smartphone an.' },
     { q: 'Wie groß sind die Karten?', a: 'Drei nebeneinander und drei untereinander auf der Seite: etwa 60 × 84 mm auf A4 und etwas breiter auf US Letter, also ungefähr so groß wie eine normale Spielkarte. Die genaue Größe hängt von den Rändern deines Druckers ab.' },
-    { q: 'Wie viele Sätze brauche ich?', a: 'Einen für jede Person, die mitschätzt. Beobachter und der Product Owner stimmen meist nicht ab und brauchen deshalb keinen.' },
+    { q: 'Wie viele Sätze brauche ich?', a: 'Einen für jede Person, die mitschätzt. Zuschauer und der Product Owner stimmen meist nicht ab und brauchen deshalb keinen.' },
     { q: 'Kann ich Karten mit eigenen Werten drucken?', a: 'Ja. Wähle „Eigene Karten“ und gib die Werte durch Kommas getrennt ein: bis zu 20 Karten mit je bis zu 4 Zeichen.' },
   ],
   ctaText: 'Ein Teil des Teams arbeitet heute remote? Dann öffne lieber einen Raum: dieselben Decks, verdeckte Stimmen, gespeicherte Ergebnisse. Kostenlos, ohne Registrierung.',

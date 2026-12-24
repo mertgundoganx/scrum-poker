@@ -3,7 +3,7 @@ import type { LandingContent } from '@/app/landingTypes';
 const it: LandingContent = {
   breadcrumb: 'Planning poker per Jira',
   title: 'Planning poker per le issue di Jira, senza plugin',
-  subtitle: 'Esporta le issue da Jira, stimatele insieme in una stanza gratuita e riporta indietro gli story point in un file CSV. Nessuna app da installare, nessun amministratore a cui chiedere.',
+  subtitle: 'Esporta le issue da Jira, stimatele insieme in una stanza gratuita e riporta gli story point in Jira con un file CSV. Nessuna app da installare, nessun amministratore a cui chiedere.',
   sections: [
     {
       blocks: [
@@ -13,7 +13,7 @@ const it: LandingContent = {
     {
       title: 'Passo 1: esporta le issue da Jira',
       blocks: [
-        { p: 'In Jira apri la ricerca delle issue (o il filtro del tuo backlog) e restringila a ciò che vuoi stimare: per esempio le storie non ancora stimate del prossimo sprint. Poi esporta il risultato in **CSV**. Va bene qualsiasi esportazione che contenga le colonne **Issue key** e **Summary**; le colonne in più vengono ignorate.' },
+        { p: 'In Jira apri la ricerca delle issue (o il filtro del tuo backlog) e restringila a ciò che vuoi stimare: per esempio le storie non ancora stimate del prossimo sprint. Poi esporta il risultato in **CSV**. Va bene qualsiasi esportazione che contenga le colonne **Issue key** e **Summary** (**Chiave** e **Riepilogo**, se il tuo Jira è in italiano); le colonne in più vengono ignorate.' },
         { p: 'Devi stimare solo una manciata di issue? Lascia perdere l’esportazione. Copia le celle con chiave e titolo da un qualsiasi foglio di calcolo, oppure scrivi le storie una per riga, per esempio `SHOP-142 Salvare l’indirizzo di spedizione`.' },
       ],
     },
@@ -41,7 +41,7 @@ const it: LandingContent = {
     {
       title: 'Passo 4: stimate',
       blocks: [
-        { p: 'La prima storia della coda diventa quella corrente. Ognuno sceglie una carta, le carte vengono rivelate insieme e la stanza mostra la distribuzione, la media e un valore suggerito. Dopo la discussione imposta la **stima finale** e vai avanti; la storia successiva arriva da sola. Le storie che si rivelano non ancora pronte si possono saltare e tornano in coda. La [guida](/guide) accompagna lungo una sessione completa, e [raggiungere il consenso](/blog/estimation-consensus) si occupa dei round in cui le carte non concordano.' },
+        { p: 'La prima storia della coda diventa quella corrente. Ognuno sceglie una carta, le carte vengono rivelate insieme e la stanza mostra la distribuzione, la media e un valore suggerito. Dopo la discussione imposta la **stima finale** e vai avanti; la storia successiva arriva da sola. Le storie che si rivelano non ancora pronte si possono saltare e tornano in coda. La [guida](/guide) ripercorre una sessione completa, e [raggiungere il consenso](/blog/estimation-consensus) si occupa dei round in cui le carte non concordano.' },
       ],
     },
     {
@@ -78,7 +78,7 @@ const it: LandingContent = {
   faq: [
     { q: 'Devo installare qualcosa in Jira?', a: 'No. Esporti un CSV da Jira e lo importi in una stanza nel tuo browser. Al tuo sito Jira non viene aggiunto nulla e per farlo non serve l’approvazione di un amministratore.' },
     { q: 'Scrum Poker Online ottiene l’accesso al mio Jira?', a: 'No. Non si collega mai a Jira. Legge il file che scegli tu, nel tuo browser, e invia alla stanza in cui si trova il tuo team solo le chiavi e i titoli delle issue.' },
-    { q: 'Di quali colonne ha bisogno l’importazione?', a: 'Di una riga di intestazione con «Issue key» (o «Key») e «Summary» (o «Title»). Vanno bene i file separati da virgole, da punti e virgola e da tabulazioni, così come le celle incollate da un foglio di calcolo.' },
+    { q: 'Di quali colonne ha bisogno l’importazione?', a: 'Di una riga di intestazione con «Issue key» (o «Key») e «Summary» (o «Title»); vanno bene anche «Chiave» e «Riepilogo» di un Jira in italiano. Vanno bene i file separati da virgole, da punti e virgola e da tabulazioni, così come le celle incollate da un foglio di calcolo.' },
     { q: 'Funziona con Jira Data Center o con altri strumenti di tracciamento?', a: 'Sì. Tutto ciò che sa esportare un CSV con una colonna per la chiave e una per il titolo funziona allo stesso modo: Jira Cloud e Data Center, Azure DevOps, Linear, le issue di GitHub passando da un foglio di calcolo, o un semplice elenco.' },
     { q: 'Per quanto tempo vengono conservati i risultati?', a: 'Una stanza viene eliminata un’ora dopo che tutti sono usciti. Se l’host conserva la stanza, gli ultimi 50 risultati restano disponibili tramite il link di proprietario privato, così il CSV si può scaricare anche in seguito.' },
   ],

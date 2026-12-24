@@ -71,6 +71,7 @@ describe('parseStories', () => {
 
   test('a tracker with its interface in another language names the columns in that language', () => {
     assert.deepEqual(parseStories('Vorgangsschlüssel;Zusammenfassung;Status\nSHOP-1;Adresse speichern;Offen').stories, ['SHOP-1 Adresse speichern']);
+    assert.deepEqual(parseStories('问题关键字,摘要,状态\nSHOP-1,保存地址,待办').stories, ['SHOP-1 保存地址']);
     assert.deepEqual(parseStories('Résumé,Clé de ticket\nEnregistrer l’adresse,SHOP-2').stories, ['SHOP-2 Enregistrer l’adresse']);
     assert.deepEqual(parseStories('Chiave,Riepilogo\nSHOP-3,Salvare l’indirizzo').stories, ['SHOP-3 Salvare l’indirizzo']);
     assert.deepEqual(parseStories('Anahtar\tÖzet\nSHOP-4\tAdresi kaydet').stories, ['SHOP-4 Adresi kaydet']);

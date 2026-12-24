@@ -17,7 +17,7 @@ const en: LandingContent = {
           ol: [
             '**Print one set per person.** Everyone needs a full deck to vote independently, so set the number of copies in the print dialog to the number of estimators, plus one spare.',
             '**Use heavy paper.** 200 to 250 g/m² card stock keeps the value from showing through the back. On ordinary office paper, print on a coloured sheet or glue the sheet to a second one before cutting.',
-            '**Keep the scale at 100%.** The cards are laid out three across and three down. "Fit to page" is fine; shrinking further only makes them harder to read across a table.',
+            '**Keep the scale at 100%.** The cards are laid out three across and three down. An option that fits the sheet to the page is fine too; shrinking further only makes them harder to read across a table.',
             '**Cut along the dashed lines.** A paper trimmer gives cleaner edges than scissors and takes a minute per sheet.',
             '**Want a PDF?** Choose "Save as PDF" as the printer in the print dialog. The file is the same sheet, ready to send to whoever has the good printer.',
           ],

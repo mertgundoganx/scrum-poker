@@ -3,7 +3,7 @@ import type { LandingContent } from '@/app/landingTypes';
 const tr: LandingContent = {
   breadcrumb: "Jira için Planning Poker",
   title: "Jira görevleri için eklentisiz Planning Poker",
-  subtitle: "Görevleri Jira'dan dışa aktar, ücretsiz bir odada birlikte tahmin edin ve story point'leri CSV olarak geri götür. Kurulacak uygulama yok, izin istenecek yönetici yok.",
+  subtitle: "Görevleri Jira'dan dışa aktar, ücretsiz bir odada birlikte tahmin edin ve story point'leri CSV olarak geri götür. Kurulacak uygulama yok, izin isteyeceğin bir yönetici yok.",
   sections: [
     {
       blocks: [
@@ -14,7 +14,7 @@ const tr: LandingContent = {
       title: "1. adım: görevleri Jira'dan dışa aktar",
       blocks: [
         { p: "Jira'da görev aramasını (ya da backlog'unun filtresini) aç ve sonucu tahmin etmek istediklerinle sınırla: örneğin bir sonraki sprintin henüz tahmin edilmemiş hikayeleri. Ardından sonucu **CSV** olarak dışa aktar. **Issue key** ve **Summary** sütunlarını içeren her dışa aktarım işe yarar; fazladan sütunlar yok sayılır." },
-        { p: "Yalnızca birkaç görev mi tahmin edeceksin? Dışa aktarımı atla. Anahtar ve özet hücrelerini herhangi bir tablodan kopyala ya da hikayeleri her satıra bir tane gelecek şekilde yaz; örneğin `SHOP-142 Teslimat adresini kaydet`." },
+        { p: "Yalnızca birkaç görev mi tahmin edeceksin? Dışa aktarımı atla. Anahtar ve özet hücrelerini herhangi bir hesap tablosundan kopyala ya da hikayeleri her satıra bir tane gelecek şekilde yaz; örneğin `SHOP-142 Teslimat adresini kaydet`." },
       ],
     },
     {
@@ -41,7 +41,7 @@ const tr: LandingContent = {
     {
       title: "4. adım: tahmin edin",
       blocks: [
-        { p: "Sıradaki ilk hikaye güncel hikaye olur. Herkes bir kart seçer, kartlar birlikte açılır ve oda dağılımı, ortalamayı ve önerilen bir değeri gösterir. Tartışmanın ardından **nihai tahmini** belirle ve devam et; bir sonraki hikaye kendiliğinden gelir. Henüz hazır olmadığı anlaşılan hikayeler atlanabilir ve sıraya geri döner. [Rehber](/guide) eksiksiz bir oturumu adım adım anlatıyor; [tahminde uzlaşı sağlama](/blog/estimation-consensus) yazısı ise kartların uyuşmadığı turları ele alıyor." },
+        { p: "Sıradaki ilk hikaye, oylanacak hikaye olur. Herkes bir kart seçer, kartlar birlikte açılır ve oda dağılımı, ortalamayı ve önerilen bir değeri gösterir. Tartışmanın ardından **nihai tahmini** belirle ve devam et; bir sonraki hikaye kendiliğinden gelir. Henüz hazır olmadığı anlaşılan hikayeler atlanabilir ve sıraya geri döner. [Rehber](/guide) eksiksiz bir oturumu adım adım anlatıyor; [tahminde uzlaşı sağlama](/blog/estimation-consensus) yazısı ise kartların uyuşmadığı turları ele alıyor." },
       ],
     },
     {
@@ -70,7 +70,7 @@ const tr: LandingContent = {
           ],
         },
         { p: "Ekibin her gün tahmin yapıyorsa ve sayının, kartlar çevrildiği anda göreve işlenmesini istiyorsa bir Marketplace uygulaması daha uygun olur. Sprint başına bir kez tahmin yapıyorsan ve Jira'ya bir uygulama daha eklemek istemiyorsan bu yol beş dakikanı alır ve hiçbir maliyeti yoktur." },
-        { p: "Jira ve Confluence, Atlassian'ın ticari markalarıdır. Scrum Poker Online bağımsız bir projedir; Atlassian ile bir bağlantısı yoktur ve Atlassian tarafından desteklenmemektedir." },
+        { p: "Jira ve Confluence, Atlassian'ın ticari markalarıdır. Scrum Poker Online bağımsız bir projedir; Atlassian ile bir bağlantısı yoktur ve Atlassian tarafından onaylanmış değildir." },
       ],
     },
   ],
@@ -78,8 +78,8 @@ const tr: LandingContent = {
   faq: [
     { q: "Jira'ya bir şey kurmam gerekiyor mu?", a: "Hayır. Jira'dan bir CSV dışa aktarır ve tarayıcında bir odaya içe aktarırsın. Jira sitene hiçbir şey eklenmez ve bunun için yönetici onayı gerekmez." },
     { q: "Scrum Poker Online, Jira'ma erişiyor mu?", a: "Hayır. Jira'ya hiçbir zaman bağlanmaz. Seçtiğin dosyayı tarayıcında okur ve ekibinin bulunduğu odaya yalnızca görev anahtarlarını ve özetleri gönderir." },
-    { q: "İçe aktarma için hangi sütunlar gerekli?", a: "“Issue key” (ya da “Key”) ve “Summary” (ya da “Title”) içeren bir başlık satırı. Virgülle, noktalı virgülle ve sekmeyle ayrılmış dosyaların hepsi çalışır; bir tablodan yapıştırılan hücreler de öyle." },
-    { q: "Jira Data Center ya da başka takip araçlarıyla çalışır mı?", a: "Evet. Anahtar ve başlık sütunu içeren bir CSV dışa aktarabilen her araç aynı şekilde çalışır: Jira Cloud ve Data Center, Azure DevOps, Linear, bir tablo üzerinden GitHub issue'ları ya da düz bir liste." },
+    { q: "İçe aktarma için hangi sütunlar gerekli?", a: "“Issue key” (ya da “Key”) ve “Summary” (ya da “Title”) içeren bir başlık satırı. Virgülle, noktalı virgülle ve sekmeyle ayrılmış dosyaların hepsi çalışır; bir hesap tablosundan yapıştırılan hücreler de öyle." },
+    { q: "Jira Data Center ya da başka takip araçlarıyla çalışır mı?", a: "Evet. Anahtar ve başlık sütunu içeren bir CSV dışa aktarabilen her araç aynı şekilde çalışır: Jira Cloud ve Data Center, Azure DevOps, Linear, bir hesap tablosu üzerinden GitHub issue'ları ya da düz bir liste." },
     { q: "Sonuçlar ne kadar süre saklanır?", a: "Bir oda, herkes ayrıldıktan bir saat sonra silinir. Oda sahibi odayı saklarsa son 50 sonuç gizli sahip bağlantısı üzerinden erişilebilir kalır; böylece CSV daha sonra da indirilebilir." },
   ],
   ctaText: "Dışa aktarım hazır mı? Bir oda aç, dosyayı içe aktar ve bağlantıyı ekibine gönder. Ücretsiz, kayıt gerekmez.",

@@ -7,7 +7,7 @@ const tr: LandingContent = {
   sections: [
     {
       blocks: [
-        { p: "Bazen bütün ekip aynı odadadır ve kağıt kartlarla oynamak daha keyiflidir. Aşağıdan bir deste seç ya da kendi değerlerini yaz ve yazdır. Sayfadan **yalnızca kartlar** çıkar: başlık yok, reklam yok, filigran yok. Hiçbir şey yüklenmez, kayıt olman da gerekmez." },
+        { p: "Bazen bütün ekip aynı odadadır ve kağıt kartlarla oynamak daha keyiflidir. Aşağıdan bir deste seç ya da kendi değerlerini yaz ve yazdır. Kağıda **yalnızca kartlar** basılır: başlık yok, reklam yok, filigran yok. Hiçbir yere bir şey gönderilmez, kayıt olman da gerekmez." },
       ],
     },
     {
@@ -17,9 +17,9 @@ const tr: LandingContent = {
           ol: [
             "**Kişi başına bir takım yazdır.** Bağımsız oy verebilmek için herkese eksiksiz bir deste gerekir; bu yüzden yazdırma penceresinde kopya sayısını tahmin yapacak kişi sayısına göre ayarla ve bir de yedek ekle.",
             "**Kalın kağıt kullan.** 200 ila 250 g/m² ağırlığındaki karton, değerin arkadan görünmesini engeller. Sıradan fotokopi kağıdı kullanacaksan renkli bir kağıda yazdır ya da kesmeden önce sayfayı ikinci bir kağıda yapıştır.",
-            "**Ölçeği %100'de bırak.** Kartlar yan yana üç, alt alta üç olacak şekilde dizilir. “Sayfaya sığdır” seçeneği sorun çıkarmaz; daha fazla küçültmek ise kartların masanın öbür ucundan okunmasını zorlaştırır.",
+            "**Ölçeği %100'de bırak.** Kartlar yan yana üç, alt alta üç olacak şekilde dizilir. Sayfaya sığdıran ölçek seçenekleri sorun çıkarmaz; daha fazla küçültmek ise kartların masanın öbür ucundan okunmasını zorlaştırır.",
             "**Kesik çizgilerden kes.** Kağıt giyotini makastan daha düzgün kenarlar verir ve bir sayfa bir dakikada biter.",
-            "**PDF mi istiyorsun?** Yazdırma penceresinde yazıcı olarak “PDF olarak kaydet” seçeneğini seç. Dosya aynı sayfadır; iyi yazıcı kimdeyse ona gönderebilirsin.",
+            "**PDF mi istiyorsun?** Yazdırma penceresinde hedef (yazıcı) olarak “PDF olarak kaydet” seçeneğini seç. Dosya aynı sayfadır; iyi yazıcı kimdeyse ona gönderebilirsin.",
           ],
         },
       ],
@@ -37,7 +37,7 @@ const tr: LandingContent = {
             { title: "Kendi desten", cards: "2 ila 20 kart, her biri en fazla 4 karakter", desc: "1'den 5'e bir ölçek, S / M / L ya da tek sayfaya sığan dokuz kartlık bir deste." },
           ],
         },
-        { p: "Kağıttan tasarruf önceliğinse `1, 2, 3, 5, 8, 13, 20, ?, ☕` gibi dokuz kartlık özel bir deste herkese tam bir sayfa düşürür. Her değerin ve iki özel kartın ne anlama geldiğini [Planning Poker kartları](/planning-poker-cards) sayfasında bulabilirsin." },
+        { p: "Kağıttan tasarruf önceliğinse `1, 2, 3, 5, 8, 13, 20, ?, ☕` gibi dokuz kartlık özel bir deste kişi başına tam bir sayfa tutar. Her değerin ve iki özel kartın ne anlama geldiğini [Planning Poker kartları](/planning-poker-cards) sayfasında bulabilirsin." },
       ],
     },
     {
@@ -58,7 +58,7 @@ const tr: LandingContent = {
     {
       title: "Kağıt ne zaman yetmez?",
       blocks: [
-        { p: "Kağıt, tek bir masanın etrafında toplanmış tek bir ekiple en iyi halindedir. Bir ekip arkadaşın toplantıya uzaktan bağlandığında, kimse not tutmak istemediğinde ya da destedeki 8 yine kaybolduğunda işler zorlaşır. Online bir oda oyları gizleme, açma, istatistik ve kayıt işlerini senin yerine yapar; maliyeti de kağıtla aynıdır: sıfır. Hiçbir şey oluşturmadan [demoda bir tur deneyebilirsin](/demo)." },
+        { p: "Kağıt, tek bir masanın etrafında toplanmış tek bir ekipte en iyi sonucu verir. Bir ekip arkadaşın toplantıya uzaktan bağlandığında, kimse not tutmak istemediğinde ya da destedeki 8 yine kaybolduğunda işler zorlaşır. Online bir oda oyları gizleme, açma, istatistik ve kayıt işlerini senin yerine yapar; maliyeti de kağıtla aynıdır: sıfır. Hiçbir şey oluşturmadan [demoda bir tur deneyebilirsin](/demo)." },
       ],
     },
   ],

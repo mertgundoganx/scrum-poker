@@ -13,7 +13,7 @@ const fr: LandingContent = {
     {
       title: 'Étape 1 : exportez les tickets depuis Jira',
       blocks: [
-        { p: 'Dans Jira, ouvrez la recherche de tickets (ou le filtre de votre backlog) et limitez-la à ce que vous voulez estimer : par exemple les stories non estimées du prochain sprint. Exportez ensuite le résultat en **CSV**. Tout export contenant les colonnes **Issue key** et **Summary** convient ; les autres colonnes sont ignorées.' },
+        { p: 'Dans Jira, ouvrez la recherche de tickets (ou le filtre de votre backlog) et limitez-la à ce que vous voulez estimer : par exemple les stories non estimées du prochain sprint. Exportez ensuite le résultat en **CSV**. Tout export contenant les colonnes **Clé de ticket** et **Résumé** (**Issue key** et **Summary** si votre Jira est en anglais) convient ; les autres colonnes sont ignorées.' },
         { p: 'Vous n’avez qu’une poignée de tickets à estimer ? Passez-vous de l’export. Copiez les cellules de clé et de résumé depuis n’importe quel tableur, ou saisissez les stories à raison d’une par ligne, par exemple `SHOP-142 Enregistrer l’adresse de livraison`.' },
       ],
     },
@@ -41,11 +41,11 @@ const fr: LandingContent = {
     {
       title: 'Étape 4 : estimez',
       blocks: [
-        { p: 'La première story de la file d’attente devient la story en cours. Chacun choisit une carte, les cartes sont révélées en même temps, et la salle affiche la répartition, la moyenne et une valeur suggérée. Après la discussion, fixez l’**estimation finale** et passez à la suite ; la story suivante arrive d’elle-même. Les stories qui se révèlent ne pas être prêtes peuvent être passées et retournent dans la file d’attente. Le [guide](/guide) décrit une session complète, et [trouver un consensus d’estimation](/blog/estimation-consensus) traite des tours où les cartes divergent.' },
+        { p: 'La première story de la file d’attente devient la story en cours. Chacun choisit une carte, les cartes sont révélées en même temps, et la salle affiche la répartition, la moyenne et une valeur suggérée. Après la discussion, fixez l’**estimation finale** et passez à la suite ; la story suivante arrive d’elle-même. Les stories qui s’avèrent ne pas être prêtes peuvent être passées pour l’instant : elles retournent dans la file d’attente. Le [guide](/guide) décrit une session complète, et [trouver un consensus d’estimation](/blog/estimation-consensus) traite des tours où les cartes divergent.' },
       ],
     },
     {
-      title: 'Étape 5 : rapportez les story points dans Jira',
+      title: 'Étape 5 : reportez les story points dans Jira',
       blocks: [
         { p: 'Dans l’historique de la session, choisissez **Télécharger le CSV**. Le fichier contient une ligne par story estimée :' },
         { example: '`Issue key`, `Summary`, `Story Points`, `Final`, `Average`, `Median`, `Votes`' },
@@ -78,7 +78,7 @@ const fr: LandingContent = {
   faq: [
     { q: 'Dois-je installer quelque chose dans Jira ?', a: 'Non. Vous exportez un CSV depuis Jira et vous l’importez dans une salle, dans votre navigateur. Rien n’est ajouté à votre site Jira et cela ne demande l’accord d’aucun administrateur.' },
     { q: 'Scrum Poker Online a-t-il accès à mon Jira ?', a: 'Non. L’outil ne se connecte jamais à Jira. Il lit le fichier que vous choisissez, dans votre navigateur, et n’envoie que les clés et les résumés des tickets à la salle où se trouve votre équipe.' },
-    { q: 'De quelles colonnes l’import a-t-il besoin ?', a: 'D’une ligne d’en-tête avec « Issue key » (ou « Key ») et « Summary » (ou « Title »). Les fichiers séparés par des virgules, des points-virgules ou des tabulations fonctionnent tous, de même que des cellules collées depuis un tableur.' },
+    { q: 'De quelles colonnes l’import a-t-il besoin ?', a: 'D’une ligne d’en-tête avec « Issue key » (ou « Key ») et « Summary » (ou « Title ») ; les en-têtes d’un Jira en français, « Clé de ticket » et « Résumé », sont reconnus aussi. Les fichiers séparés par des virgules, des points-virgules ou des tabulations fonctionnent tous, de même que des cellules collées depuis un tableur.' },
     { q: 'Cela fonctionne-t-il avec Jira Data Center ou avec d’autres outils de suivi ?', a: 'Oui. Tout ce qui peut exporter un CSV avec une colonne de clé et une colonne de titre fonctionne de la même façon : Jira Cloud et Data Center, Azure DevOps, Linear, les issues GitHub en passant par un tableur, ou une simple liste.' },
     { q: 'Combien de temps les résultats sont-ils conservés ?', a: 'Une salle est supprimée une heure après le départ du dernier participant. Si l’hôte conserve la salle, ses 50 derniers résultats restent accessibles grâce au lien de propriétaire privé : le CSV peut donc être téléchargé plus tard.' },
   ],

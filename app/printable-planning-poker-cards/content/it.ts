@@ -17,9 +17,9 @@ const it: LandingContent = {
           ol: [
             '**Stampa un set a testa.** Per votare in modo indipendente ognuno ha bisogno di un mazzo completo: nella finestra di stampa imposta il numero di copie sul numero di persone che stimano, più una di scorta.',
             '**Usa carta pesante.** Con un cartoncino da 200 a 250 g/m² il valore non si vede in trasparenza dal retro. Con la normale carta da ufficio, stampa su un foglio colorato oppure incolla il foglio su un secondo prima di ritagliare.',
-            '**Lascia la scala al 100%.** Le carte sono disposte su tre colonne e tre righe. «Adatta alla pagina» va bene; rimpicciolirle ancora le rende solo più difficili da leggere da un lato all’altro del tavolo.',
+            '**Lascia la scala al 100%.** Le carte sono disposte su tre colonne e tre righe. Anche l’opzione che adatta il contenuto alla pagina va bene; rimpicciolirle ancora le rende solo più difficili da leggere da un lato all’altro del tavolo.',
             '**Ritaglia lungo le linee tratteggiate.** Una taglierina dà bordi più puliti delle forbici e richiede un minuto a foglio.',
-            '**Preferisci un PDF?** Nella finestra di stampa scegli «Salva come PDF» come stampante. Il file è lo stesso foglio, pronto da mandare a chi ha la stampante buona.',
+            '**Preferisci un PDF?** Nella finestra di stampa scegli «Salva come PDF» come destinazione, al posto della stampante. Il file è lo stesso foglio, pronto da mandare a chi ha la stampante buona.',
           ],
         },
       ],
@@ -31,7 +31,7 @@ const it: LandingContent = {
         {
           decks: [
             { title: 'Scrum', cards: '0, ½, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?, ☕', desc: 'I valori della maggior parte dei mazzi stampati in commercio. Tredici carte: due pagine a testa.' },
-            { title: 'Fibonacci', cards: '0, 1, 2, 3, 5, 8, 13, 21, 34, 55, ?, ☕', desc: 'La sequenza pura. Dodici carte. In [planning poker con Fibonacci](/fibonacci-planning-poker) trovi perché gli intervalli crescono.' },
+            { title: 'Fibonacci', cards: '0, 1, 2, 3, 5, 8, 13, 21, 34, 55, ?, ☕', desc: 'La sequenza pura. Dodici carte. In [planning poker con Fibonacci](/fibonacci-planning-poker) trovi spiegato perché gli intervalli crescono.' },
             { title: 'T-shirt', cards: 'Z, T, XXS, XS, S, M, L, XL, XXL, XXXL, ?, ☕', desc: 'Taglie al posto dei numeri, per gli elementi della roadmap e i gruppi misti. Vedi la [stima con le taglie T-shirt](/t-shirt-sizing).' },
             { title: 'Potenze di 2', cards: '0, 1, 2, 4, 8, 16, 32, 64, 128, ?, ☕', desc: 'Undici carte, ognuna il doppio della precedente.' },
             { title: 'Personalizzato', cards: 'da 2 a 20 carte, ognuna fino a 4 caratteri', desc: 'Una scala da 1 a 5, S / M / L, oppure un mazzo di nove carte che sta in una sola pagina.' },
@@ -41,15 +41,15 @@ const it: LandingContent = {
       ],
     },
     {
-      title: 'Un round con le carte di carta',
+      title: 'Un round con le carte stampate',
       blocks: [
         {
           ol: [
             'Qualcuno legge la storia e il team fa le sue domande.',
             'Ognuno sceglie una carta e la appoggia **coperta** sul tavolo. Di numeri non si parla ancora.',
             'Al tre, tutte le carte vengono girate insieme.',
-            'Chi ha il valore più alto e chi ha il più basso spiegano il proprio ragionamento, poi il team vota di nuovo oppure concorda un valore.',
-            'Una persona annota il risultato, perché le carte di carta non tengono traccia di nulla.',
+            'Chi ha la carta più alta e chi la più bassa spiegano il proprio ragionamento, poi il team vota di nuovo oppure concorda un valore.',
+            'Una persona annota il risultato, perché le carte stampate non tengono traccia di nulla.',
           ],
         },
         { p: 'La rivelazione simultanea è il punto centrale: impedisce al primo numero detto ad alta voce di trascinare con sé tutti gli altri. La [guida passo dopo passo](/guide) descrive una sessione più nel dettaglio.' },
@@ -58,7 +58,7 @@ const it: LandingContent = {
     {
       title: 'Quando la carta non basta più',
       blocks: [
-        { p: 'La carta dà il meglio con un solo team attorno a un solo tavolo. Diventa scomoda non appena un collega si collega da remoto, quando nessuno vuole prendere appunti o quando al mazzo manca di nuovo l’8. Una stanza online pensa a nascondere i voti, a rivelarli, alle statistiche e alla cronologia, e costa quanto la carta: niente. Puoi [provare un round nella demo](/demo) senza creare nulla.' },
+        { p: 'La carta dà il meglio con un solo team attorno a un solo tavolo. Diventa scomoda non appena un collega partecipa da remoto, quando nessuno vuole prendere appunti o quando al mazzo manca di nuovo l’8. Una stanza online pensa a nascondere i voti, a rivelarli, alle statistiche e alla cronologia, e costa quanto la carta: niente. Puoi [provare un round nella demo](/demo) senza creare nulla.' },
       ],
     },
   ],
@@ -66,7 +66,7 @@ const it: LandingContent = {
   faq: [
     { q: 'Il mazzo da stampare è gratuito?', a: 'Sì. Niente registrazione, niente filigrana e nessun limite al numero di stampe. Le carte le disegna il tuo browser; a noi non viene inviato nulla.' },
     { q: 'Come ottengo le carte in PDF?', a: 'Premi il pulsante di stampa e scegli «Salva come PDF» (oppure «Microsoft Print to PDF») come destinazione. Lo offrono tutti i browser attuali, su computer e su dispositivi mobili.' },
-    { q: 'Che dimensioni hanno le carte?', a: 'Tre colonne e tre righe per pagina: circa 60 × 84 mm in A4 e leggermente più larghe in US Letter, vicino a una normale carta da gioco. La dimensione esatta dipende dai margini della tua stampante.' },
+    { q: 'Che dimensioni hanno le carte?', a: 'Tre colonne e tre righe per pagina: circa 60 × 84 mm in A4 e leggermente più larghe in US Letter, all’incirca come una normale carta da gioco. La dimensione esatta dipende dai margini della tua stampante.' },
     { q: 'Quanti set mi servono?', a: 'Uno per ogni persona che stima. Gli osservatori e il product owner di solito non votano, quindi a loro non serve.' },
     { q: 'Posso stampare carte con i miei valori?', a: 'Sì. Scegli «Carte personalizzate» e scrivi i valori separati da virgole: fino a 20 carte, ognuna di massimo 4 caratteri.' },
   ],

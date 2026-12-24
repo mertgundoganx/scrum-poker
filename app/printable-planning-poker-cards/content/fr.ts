@@ -3,7 +3,7 @@ import type { LandingContent } from '@/app/landingTypes';
 const fr: LandingContent = {
   breadcrumb: 'Cartes à imprimer',
   title: 'Cartes de planning poker à imprimer',
-  subtitle: 'Choisissez un jeu, lancez l’impression, découpez le long des traits. Neuf cartes par page, en A4 ou en Letter, ou la planche enregistrée en PDF.',
+  subtitle: 'Choisissez un jeu, lancez l’impression, découpez le long des traits. Neuf cartes par page, en A4 ou en Letter ; vous pouvez aussi enregistrer la planche en PDF.',
   sections: [
     {
       blocks: [
@@ -17,9 +17,9 @@ const fr: LandingContent = {
           ol: [
             '**Imprimez un jeu par personne.** Chacun a besoin d’un jeu complet pour voter de façon indépendante : dans la boîte de dialogue d’impression, réglez le nombre de copies sur le nombre de personnes qui estiment, plus un jeu de secours.',
             '**Utilisez du papier épais.** Un papier cartonné de 200 à 250 g/m² empêche la valeur de se voir par transparence. Sur du papier de bureau ordinaire, imprimez sur une feuille de couleur ou collez la feuille sur une seconde avant de découper.',
-            '**Gardez l’échelle à 100 %.** Les cartes sont disposées par trois en largeur et trois en hauteur. « Ajuster à la page » convient ; les réduire davantage ne fait que les rendre plus difficiles à lire d’un bout à l’autre de la table.',
+            '**Gardez l’échelle à 100 %.** Les cartes sont disposées par trois en largeur et trois en hauteur. L’option d’ajustement à la page convient aussi ; les réduire davantage ne fait que les rendre plus difficiles à lire d’un bout à l’autre de la table.',
             '**Découpez le long des pointillés.** Un massicot donne des bords plus nets que des ciseaux et ne prend qu’une minute par feuille.',
-            '**Vous préférez un PDF ?** Dans la boîte de dialogue d’impression, choisissez « Enregistrer au format PDF » comme imprimante. Le fichier contient la même planche, prête à être envoyée à la personne qui a la bonne imprimante.',
+            '**Vous préférez un PDF ?** Dans la boîte de dialogue d’impression, choisissez « Enregistrer au format PDF » comme imprimante. Le fichier contient la même planche, prête à être envoyée à la personne qui dispose d’une bonne imprimante.',
           ],
         },
       ],
@@ -31,7 +31,7 @@ const fr: LandingContent = {
         {
           decks: [
             { title: 'Scrum', cards: '0, ½, 1, 2, 3, 5, 8, 13, 20, 40, 100, ?, ☕', desc: 'Les valeurs de la plupart des jeux imprimés vendus dans le commerce. Treize cartes : deux pages par personne.' },
-            { title: 'Fibonacci', cards: '0, 1, 2, 3, 5, 8, 13, 21, 34, 55, ?, ☕', desc: 'La suite telle quelle. Douze cartes. Le [planning poker Fibonacci](/fibonacci-planning-poker) explique pourquoi les écarts grandissent.' },
+            { title: 'Fibonacci', cards: '0, 1, 2, 3, 5, 8, 13, 21, 34, 55, ?, ☕', desc: 'La suite telle quelle. Douze cartes. Voir le [planning poker Fibonacci](/fibonacci-planning-poker) pour comprendre pourquoi les écarts grandissent.' },
             { title: 'T-shirt', cards: 'Z, T, XXS, XS, S, M, L, XL, XXL, XXXL, ?, ☕', desc: 'Des tailles à la place des nombres, pour les éléments de roadmap et les groupes mixtes. Voir l’[estimation en tailles de T-shirt](/t-shirt-sizing).' },
             { title: 'Puissances de 2', cards: '0, 1, 2, 4, 8, 16, 32, 64, 128, ?, ☕', desc: 'Onze cartes, chacune le double de la précédente.' },
             { title: 'Le vôtre', cards: 'de 2 à 20 cartes, 4 caractères maximum chacune', desc: 'Une échelle de 1 à 5, S / M / L, ou un jeu de neuf cartes qui tient sur une seule page.' },
@@ -48,7 +48,7 @@ const fr: LandingContent = {
             'Quelqu’un lit la story et l’équipe pose ses questions.',
             'Chacun choisit une carte et la pose **face cachée** sur la table. On ne parle pas encore de chiffres.',
             'À trois, toutes les cartes sont retournées en même temps.',
-            'Le vote le plus haut et le vote le plus bas expliquent leur raisonnement, puis l’équipe revote ou convient d’une valeur.',
+            'Les auteurs du vote le plus haut et du vote le plus bas expliquent leur raisonnement, puis l’équipe revote ou convient d’une valeur.',
             'Une personne note le résultat, car les cartes en papier ne gardent aucune trace.',
           ],
         },
@@ -58,7 +58,7 @@ const fr: LandingContent = {
     {
       title: 'Quand le papier ne suffit plus',
       blocks: [
-        { p: 'Le papier donne le meilleur de lui-même avec une seule équipe autour d’une seule table. Les choses se compliquent dès qu’un collègue se connecte à distance, quand personne ne veut prendre les notes, ou quand il manque encore le 8 dans le jeu. Une salle en ligne se charge pour vous de cacher les votes, de les révéler, de calculer les statistiques et de garder une trace, et elle coûte autant que le papier : rien. Vous pouvez [essayer un tour dans la démo](/demo) sans rien créer.' },
+        { p: 'Le papier donne le meilleur de lui-même avec une seule équipe autour d’une seule table. Les choses se compliquent dès qu’un collègue se connecte à distance, quand personne ne veut prendre les notes, ou quand il manque une fois de plus le 8 dans le jeu. Une salle en ligne se charge pour vous de cacher les votes, de les révéler, de calculer les statistiques et de garder une trace, et elle coûte autant que le papier : rien. Vous pouvez [essayer un tour dans la démo](/demo) sans rien créer.' },
       ],
     },
   ],

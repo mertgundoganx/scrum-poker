@@ -49,7 +49,7 @@ const fr: SiteMeta = {
     },
     velocity: {
       title: 'Calculateur de vélocité de sprint',
-      description: 'Calculateur de vélocité gratuit : saisissez les story points de vos derniers sprints et obtenez la moyenne, la fourchette et les sprints restants du backlog.',
+      description: 'Calculateur de vélocité gratuit : saisissez les story points de vos derniers sprints et obtenez la moyenne, la fourchette et le nombre de sprints restants.',
     },
     jira: {
       title: 'Planning poker pour Jira, sans plugin',

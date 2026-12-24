@@ -7,7 +7,7 @@ const it: LandingContent = {
   sections: [
     {
       blocks: [
-        { p: 'La **velocity** è il numero di story point che un team completa in uno sprint. Un solo sprint dice poco; la media degli ultimi, insieme a quanto si discostano tra loro, è il numero più onesto che un team Scrum abbia per pianificare. Scrivi i tuoi qui sotto. Il calcolo avviene nel tuo browser e nulla viene salvato o inviato.' },
+        { p: 'La **velocity** è il numero di story point che un team completa in uno sprint. Un solo sprint dice poco; la media degli ultimi, insieme a quanto si discostano tra loro, è il numero più onesto che un team Scrum abbia per pianificare. Inserisci i tuoi valori qui sotto. Il calcolo avviene nel tuo browser e nulla viene salvato o inviato.' },
       ],
     },
     {
@@ -16,7 +16,7 @@ const it: LandingContent = {
         {
           ul: [
             '**La velocity media** è la somma dei punti completati divisa per il numero di sprint. Conta solo il lavoro che ha soddisfatto la Definition of Done; una storia «quasi finita» conta nello sprint in cui viene finita.',
-            '**L’intervallo** va dal tuo sprint più lento al migliore. Non resta nascosto dietro la media, e non a caso: la distanza tra i due dice quanto è incerta la tua previsione.',
+            '**L’intervallo** va dal tuo sprint più lento al migliore. Volutamente non è nascosto dietro la media: la distanza tra i due dice quanto è incerta la tua previsione.',
             '**La previsione** divide i punti rimasti nel backlog per ciascuno di questi tre ritmi e arrotonda per eccesso a sprint interi, perché un rilascio non esce a metà sprint.',
           ],
         },
@@ -33,8 +33,8 @@ const it: LandingContent = {
     {
       title: 'Come leggere la previsione',
       blocks: [
-        { p: 'Agli stakeholder comunica l’intervallo, non il numero singolo. «Sei sprint, con ogni probabilità, e comunque tra cinque e sette» è un’affermazione che puoi sostenere; «dodici settimane» diventa una promessa nel momento in cui viene messa per iscritto. Il caso migliore e quello più lento qui sono semplici limiti, ogni sprint come il tuo migliore o come il tuo peggiore, quindi il risultato reale cade quasi sempre tra i due.' },
-        { p: 'Una previsione vale quanto il numero del backlog che inserisci. Le storie che nessuno ha ancora stimato, e quelle a cui nessuno ha ancora pensato, non ci sono dentro. I team che tengono traccia di quanto cresce il backlog a ogni sprint scoprono spesso che questo conta più della variabilità della velocity.' },
+        { p: 'Agli stakeholder comunica l’intervallo, non il numero singolo. «Sei sprint, con ogni probabilità, e comunque tra cinque e sette» è un’affermazione che puoi sostenere; «dodici settimane» diventa una promessa nel momento in cui viene messa per iscritto. Il caso migliore e quello più lento qui sono semplici limiti (ogni sprint come il tuo migliore o come il tuo peggiore), quindi il risultato reale cade quasi sempre tra i due.' },
+        { p: 'Una previsione vale quanto il valore del backlog che inserisci. Le storie che nessuno ha ancora stimato, e quelle a cui nessuno ha ancora pensato, non ci sono dentro. I team che tengono traccia di quanto cresce il backlog a ogni sprint scoprono spesso che questo conta più della variabilità della velocity.' },
       ],
     },
     {
@@ -54,7 +54,7 @@ const it: LandingContent = {
     {
       title: 'Una velocity più stabile nasce da stime più stabili',
       blocks: [
-        { p: 'Buona parte delle oscillazioni nella velocity di un team viene da stime fatte da una o due voci, o da storie troppo grandi per essere stimate. Stimare insieme, con i voti nascosti finché tutti non hanno scelto, le attenua: chi ha dato i voti estremi spiega il proprio ragionamento, e le storie su cui le carte si disperdono vengono suddivise prima di entrare in uno sprint. È a questo che serve il [planning poker](/blog/what-is-planning-poker), e per aprire una stanza bastano pochi secondi.' },
+        { p: 'Buona parte delle oscillazioni nella velocity di un team viene da stime decise da una o due voci, o da storie troppo grandi per essere stimate. Stimare insieme, con i voti nascosti finché tutti non hanno scelto, le attenua: chi ha dato i voti estremi spiega il proprio ragionamento, e le storie su cui le carte sono molto distanti vengono suddivise prima di entrare in uno sprint. È a questo che serve il [planning poker](/blog/what-is-planning-poker), e per aprire una stanza bastano pochi secondi.' },
       ],
     },
   ],
@@ -62,7 +62,7 @@ const it: LandingContent = {
   faq: [
     { q: 'Come si calcola la velocity dello sprint?', a: 'Somma gli story point di tutto ciò che il team ha completato in uno sprint. Per pianificare usa la media degli ultimi sprint: il totale dei punti completati diviso per il numero di sprint.' },
     { q: 'Qual è una buona velocity?', a: 'Non esiste. La velocity dipende da come un team dimensiona le sue storie, quindi un numero ha senso solo rispetto agli sprint precedenti dello stesso team. Una velocity stabile è più utile di una alta.' },
-    { q: 'Le storie non finite contano?', a: 'No. Una storia conta per intero nello sprint in cui soddisfa la Definition of Done, e prima non conta affatto. Assegnare punti parziali rende il numero più regolare e la previsione peggiore.' },
+    { q: 'Le storie non finite contano?', a: 'No. Una storia conta per intero nello sprint in cui soddisfa la Definition of Done, e prima non conta affatto. Assegnare punti parziali fa sembrare il numero più regolare e peggiora la previsione.' },
     { q: 'Bug e attività di manutenzione vanno inclusi?', a: 'Vanno bene entrambe le scelte, purché tu sia coerente. Se il lavoro non stimato occupa una quota costante di ogni sprint, la velocity ne tiene già conto; basta non stimarlo in alcuni sprint sì e in altri no.' },
     { q: 'Posso prevedere una data di rilascio con questo strumento?', a: 'Ottieni un intervallo di sprint e, con la durata dello sprint, un intervallo di settimane. Consideralo una previsione da rivedere a ogni sprint, non una data su cui impegnarti.' },
   ],

@@ -7,7 +7,7 @@ const fr: LandingContent = {
   sections: [
     {
       blocks: [
-        { p: 'La **vélocité** est le nombre de story points qu’une équipe termine en un sprint. Un seul sprint n’apprend pas grand-chose ; la moyenne des derniers, accompagnée de leur dispersion, est le chiffre de planification le plus honnête dont dispose une équipe scrum. Saisissez les vôtres ci-dessous. Le calcul se fait dans votre navigateur : rien n’est enregistré ni envoyé.' },
+        { p: 'La **vélocité** est le nombre de story points qu’une équipe termine en un sprint. Un seul sprint n’apprend pas grand-chose ; la moyenne des derniers, accompagnée de leur dispersion, est le chiffre de planification le plus honnête dont dispose une équipe Scrum. Saisissez les vôtres ci-dessous. Le calcul se fait dans votre navigateur : rien n’est enregistré ni envoyé.' },
       ],
     },
     {
@@ -33,7 +33,7 @@ const fr: LandingContent = {
     {
       title: 'Lire la prévision',
       blocks: [
-        { p: 'Donnez aux parties prenantes la fourchette, pas le chiffre seul. « Six sprints, très probablement, et entre cinq et sept » est une affirmation que vous pouvez assumer ; « douze semaines » devient une promesse dès que c’est écrit quelque part. Le meilleur cas et le cas le plus lent sont ici de simples bornes, chaque sprint comme votre meilleur ou comme votre pire, si bien que le résultat réel se situe presque toujours entre les deux.' },
+        { p: 'Donnez aux parties prenantes la fourchette, pas le chiffre seul. « Six sprints, très probablement, et entre cinq et sept » est une affirmation que vous pouvez assumer ; « douze semaines » devient une promesse dès que c’est écrit quelque part. Le meilleur cas et le cas le plus lent sont ici de simples bornes (tous les sprints comme votre meilleur, ou tous comme votre pire), si bien que le résultat réel se situe presque toujours entre les deux.' },
         { p: 'Une prévision ne vaut que ce que vaut le chiffre de backlog que vous saisissez. Les stories que personne n’a encore estimées, et celles auxquelles personne n’a encore pensé, n’y figurent pas. Les équipes qui suivent la croissance de leur backlog à chaque sprint constatent souvent que cela pèse davantage que la dispersion de la vélocité.' },
       ],
     },
@@ -94,7 +94,7 @@ const fr: LandingContent = {
     sprintCount: { one: '{count} sprint', many: '{count} sprints', other: '{count} sprints' },
     weekCount: { one: '{count} semaine', many: '{count} semaines', other: '{count} semaines' },
     withWeeks: '{sprints} (environ {weeks})',
-    never: 'Pas de fin en vue : ce sprint n’a rien terminé',
+    never: 'Pas de fin en vue : rien n’a été terminé pendant ce sprint',
     caveat: 'Une prévision, pas un engagement : elle suppose que le backlog reste tel quel et que l’équipe continue de travailler comme jusqu’ici.',
   },
 };

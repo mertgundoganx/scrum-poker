@@ -14,10 +14,12 @@ import { MAX_STORY } from '@/lib/limits';
 const KEY_HEADERS = [
   'issue key', 'key', 'ticket', 'issue id', 'id',
   'vorgangsschlüssel', 'schlüssel', 'clé de ticket', 'clé', 'chiave ticket', 'chiave', 'anahtar',
+  '关键字', '问题关键字', '事务关键字',
 ];
 const TITLE_HEADERS = [
   'summary', 'title', 'story', 'subject', 'name',
   'zusammenfassung', 'titel', 'résumé', 'titre', 'riepilogo', 'titolo', 'özet', 'başlık',
+  '摘要', '概要', '标题',
 ];
 
 export interface ParsedStories {

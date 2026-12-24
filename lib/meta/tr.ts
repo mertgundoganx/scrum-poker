@@ -49,7 +49,7 @@ const tr: SiteMeta = {
     },
     velocity: {
       title: 'Sprint Velocity Hesaplayıcı',
-      description: 'Ücretsiz sprint velocity hesaplayıcı: son sprintlerinin story point’lerini gir; ortalamayı, aralığı ve backlog’un için kalan sprint öngörüsünü gör.',
+      description: 'Ücretsiz sprint velocity hesaplayıcı: son sprintlerinin story point’lerini gir; ortalamayı, aralığı ve backlog’unun kaç sprint süreceğini gör.',
     },
     jira: {
       title: 'Jira için Eklentisiz Planning Poker',
