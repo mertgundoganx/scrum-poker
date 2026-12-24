@@ -209,6 +209,8 @@
  * The presentation view (a shared screen, the meeting room's TV): the story, the table
  * and the result, scaled up to be read from across a room.
  */
+/* The table alone: the open queue, with its paste box, is for whoever runs the room, not for the shared screen. */
+[data-present] [data-queue-body] { display: none; }
 @media (min-width: 1280px) { [data-present] .pc-stage { zoom: 1.3; } }
 @media (min-width: 1800px) { [data-present] .pc-stage { zoom: 1.7; } }
 @media (min-width: 2500px) { [data-present] .pc-stage { zoom: 2.3; } }

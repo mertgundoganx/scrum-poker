@@ -162,7 +162,7 @@ export function History({ room, canRun, issueUrl, roomAction, onKeep }: {
     const points = finalPoints(room.history);
     const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     // The latest stories first: they are what the meeting was about.
-    const rows = [...room.history].reverse().map((r, i) => ({ story: roundLabel(r, room.history.length - 1 - i), estimate: r.final || roundResult(r) }));
+    const rows = room.history.map((r, i) => ({ story: roundLabel(r, i), estimate: r.final || roundResult(r) }));
     const blob = await drawSessionImage({
       title: plural(t.summaryHead, room.history.length, locale, { room: room.name }),
       subtitle: points === null ? '' : fill(t.summaryPoints, { points: number.format(points) }),

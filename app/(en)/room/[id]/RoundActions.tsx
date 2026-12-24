@@ -54,7 +54,7 @@ export function RoundActions({ room, view, countdown, chosenFinal, reactionsOn, 
           >
             <span>{t.revealVotes}</span>
             {!allVoted && votedCount > 0 && (
-              <span className="px-1.5 py-0.5 rounded-md bg-white/20 text-xs font-bold tabular-nums">{votedCount}/{voters.length}</span>
+              <span className="px-1.5 py-0.5 rounded-md bg-black/25 text-xs font-bold tabular-nums">{votedCount}/{voters.length}</span>
             )}
             {allVoted && <IconArrowRight size={18} strokeWidth={2.5} className="rtl:rotate-180" />}
           </button>

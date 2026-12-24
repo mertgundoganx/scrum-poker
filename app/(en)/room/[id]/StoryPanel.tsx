@@ -284,7 +284,7 @@ export function StoryPanel({ room, canRun, canVote, cards, issueUrl, timer, room
         </div>
       )}
       {showQueue && (
-        <div className="border-t border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
+        <div data-queue-body className="border-t border-slate-200 dark:border-slate-800 p-3 space-y-2.5">
           {room.queue.length > 0 && (
             <ol className="max-h-64 overflow-y-auto">
               {room.queue.map((item, i) => (
@@ -309,8 +309,10 @@ export function StoryPanel({ room, canRun, canVote, cards, issueUrl, timer, room
                       )}
                       {canVote && (
                         <button type="button" data-early-vote onClick={() => setEarlyOpen(cur => (cur === item ? null : item))} aria-expanded={earlyOpen === item}
-                          aria-label={earlyByStory.get(item)?.mine ? `${fill(t.earlyVoteFor, { story: item })} (${earlyByStory.get(item)?.mine})` : fill(t.earlyVoteFor, { story: item })} title={t.earlyVote}
+                          title={t.earlyVote}
                           className="shrink-0 w-10 h-10 sm:w-8 sm:h-8 rounded-lg inline-flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800">
+                          {/* The name is its text, so it always holds the card that shows */}
+                          <span className="sr-only">{fill(t.earlyVoteFor, { story: item })} </span>
                           {earlyByStory.get(item)?.mine ? (
                             <span className="pc pc-match min-w-6 h-7 px-1 rounded-[4px] inline-flex items-center justify-center text-xs font-bold" dir="ltr"><CardFace card={earlyByStory.get(item)?.mine ?? ''} /></span>
                           ) : (
@@ -354,7 +356,7 @@ export function StoryPanel({ room, canRun, canVote, cards, issueUrl, timer, room
                       {cards.map(card => {
                         const mine = earlyByStory.get(item)?.mine === card;
                         return (
-                          <button key={card} type="button" aria-pressed={mine} aria-label={fill(t.voteFor, { card })}
+                          <button key={card} type="button" aria-pressed={mine} aria-label={card}
                             onClick={() => { void voteAhead(item, mine ? null : card); }}
                             className={`pc pc-play min-w-10 h-11 sm:min-w-8 sm:h-9 px-1.5 rounded-md text-sm font-bold ${mine ? 'pc-match' : ''}`}><CardFace card={card} /></button>
                         );

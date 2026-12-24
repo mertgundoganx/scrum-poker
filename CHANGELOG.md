@@ -4,6 +4,41 @@ What changed for the people who use the site and for those who run their own ins
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org)
 as far as it fits an application: a major version changes what an instance needs to run.
 
+## [2.1.0] - Unreleased
+
+Planning that starts before the meeting and says more after it, and an image of the application to run anywhere.
+
+### Added
+
+- **Votes before the meeting.** Anyone can play a card on a story that is still waiting, whenever it suits
+  them; nobody sees it until that story is revealed. Stories on which everyone who voted ahead agrees are
+  recorded in one step, so the meeting is spent on the stories that need talking about. In a kept room the cards
+  wait with the stories, also for people who are not there when the story comes up.
+- **A second vote says whether the team came closer**: after a re-vote the result compares the spread with the
+  vote before and says how many people changed their card.
+- **Reference stories**: under the hand, the stories the team already gave each card, to compare a new one with.
+- **After the session**: the most debated stories, the typical time per story and, with the team's velocity,
+  how many sprints the agreed points are.
+- **Presentation view** for a shared screen: the table and the result alone, larger, in full screen.
+- **Card backs**: five colours, chosen for the room.
+- **The result as an image**, shared from a phone or saved, for the team chat.
+- **A link that sets a room up**: `/new?name=Sprint+42&deck=fibonacci` (or `deck=custom&cards=S,M,L`) fills the
+  home page's form in. It creates nothing until the button is pressed.
+- **Sprint capacity calculator** (`/sprint-capacity-calculator`): people, days off and focus into person-days,
+  and with a past sprint into points.
+- **A Docker image for every release** on GitHub Container Registry (`ghcr.io/mertgundoganx/scrum-poker`, amd64
+  and arm64, with a build provenance attestation) and a `docker-compose.yml` that runs it with Redis.
+
+### Changed
+
+- A kept room whose first story was still face down when everyone left opens with that story on the table again.
+- The privacy policy says what is new in a kept room (the card back, and the cards played on waiting stories by
+  browser identifier, without names) and on the device (the velocity typed into a room's statistics).
+
+### For those who run their own instance
+
+- No new settings, and nothing to migrate: rooms and kept rooms stored by 2.0.0 are read as they are.
+
 ## [2.0.0] - 2026-12-24
 
 An overhaul of the whole application: the room and the home page, speed, security, and new pages.
@@ -69,5 +104,6 @@ The first public release: real-time planning poker in the browser with the Scrum
 and custom decks; a story queue with CSV import and export; a shared timer, chat and reactions; host controls,
 anonymous voting and auto-reveal; kept rooms with owner links; seven languages; light and dark themes.
 
+[2.1.0]: https://github.com/mertgundoganx/scrum-poker/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/mertgundoganx/scrum-poker/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/mertgundoganx/scrum-poker/releases/tag/v1.0.0

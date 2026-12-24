@@ -28,6 +28,12 @@ change to the room over Server-Sent Events, and copies it to Redis.
 - **Real-time voting**: votes stay hidden until the reveal, then show consensus, a suggested estimate and the spread
 - **Story queue**: paste a list or import a CSV from Jira, Linear or a spreadsheet; export the results as CSV
   or Markdown, or share a short summary of the session
+- **Vote before the meeting**: play a card on any waiting story whenever it suits you; stories everyone already
+  agrees on are recorded in one step, and the meeting is spent on the rest
+- **Better decisions**: reference stories for every card, a second vote that says whether the team came closer,
+  and after the session the most debated stories, the typical time per story and the sprints the work will take
+- **Presentation view** for a shared screen, five card backs, and the result as an image for the team chat
+- **A link that sets a room up**: `/new?name=Sprint+42&deck=fibonacci` fills the form in (also `deck=custom&cards=S,M,L`)
 - **Shared timer** that counts up or down, plus chat, emoji reactions and nudges
 - **Host controls**: remove people, hand over the host role, run the round alone, close the room to newcomers;
   anonymous voting and auto-reveal

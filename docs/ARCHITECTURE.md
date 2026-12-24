@@ -100,6 +100,35 @@ Until the reveal everyone sees *who* has voted but only their own card; the serv
 After the reveal the cards are shown with names or, in an anonymous room, as a sorted list without names.
 Anonymous voting can't be switched off while the round has votes, so a card cast anonymously stays anonymous.
 
+### Votes cast ahead
+
+Anyone who votes can play a card on a story that is still waiting (`POST /api/rooms/<code>/early`), before the
+meeting or during it. The server keeps those cards per story (`earlyVotes`) and never sends them: a viewer gets
+`early`, the number of cards on each waiting story, their own card, and how many stories are agreed already
+(two or more cards, all the same, none of them `?` or the coffee cup). Whoever runs the round can record the
+agreed stories in one step, without a round. When a story comes up, its cards are dealt to the seats of the
+people in the room; a card of somebody who is not there is kept beside the seats (`aheadVotes`: counted while
+the cards are face down, shown without a name after the reveal, and moved to the seat if its owner arrives
+first). Editing a waiting story keeps its cards, removing it drops them, skipping the story on the table puts
+the unseen cards back with it, and changing the deck clears them all.
+
+### Re-votes, timings and what they are for
+
+A re-vote keeps the cards of the vote before it (`previous`, by id or, in an anonymous room, as a sorted list)
+so the result can say whether the team came closer (`compareRounds` in `lib/room/insights.ts`). A recorded round
+carries how often it was re-voted and how long the story was on the table (`revotes`, `ms`). From the history
+alone the page works out the most debated stories, the typical time per story, the reference stories of each
+card (stories with that final estimate) and, with a velocity typed in and kept on the device, how many sprints
+the agreed points are. Nothing of it is computed or stored on the server beyond those two numbers.
+
+### What only changes the look
+
+The card back is a room setting (`cardBack`, one of five, `lib/limits.ts`) and plain CSS variables on the room's
+root. The presentation view is the viewer's own: the table and the result, larger, in full screen where the
+browser allows it, without the hand, the queue's tools and the session panels. The result image is drawn on a
+canvas in the browser (`shareImage.ts`, loaded when asked for) and shared or saved from there; no image is ever
+made on the server.
+
 ## Identity
 
 There are no accounts. A participant id is a UUID the browser makes for itself (`crypto.randomUUID()`) and keeps
@@ -122,7 +151,9 @@ A team that meets every sprint wants the same link every time. Without accounts,
 holds its **owner key** (`lib/keptRooms.ts` on the server, `lib/ownedRooms.ts` in the browser):
 
 - Keeping a room (host only) creates a random 256-bit key. The server stores its SHA-256 hash with the room's code,
-  name, deck, settings, story queue and the last 50 results (story and agreed estimate; no names, no votes), and
+  name, deck, settings, story queue, the cards already played on waiting stories (votes cast ahead and face-down
+  cards on the table, by browser id, without names) and the last 50 results (story and agreed estimate; no
+  names, no votes), and
   hands the key out once; the browser keeps it in local storage. A Lua script stores the room and indexes it in
   `kept:index` in one step, so two hosts can't both keep a room and there are never more than 5,000 kept rooms.
 - The **owner link** is `/room/<code>#owner=<key>`. The key is in the URL fragment, which browsers never send, so it
@@ -135,7 +166,9 @@ holds its **owner key** (`lib/keptRooms.ts` on the server, `lib/ownedRooms.ts` i
   A later host without the key can neither change nor drop the kept room, and their changes are not written to it;
   an owner's are, at most once a second (the room as the owner's last change left it, even if they handed the host
   role on in that second). When an owner arrives, the issue link goes back to the kept one (a link everyone clicks
-  is worth faking while the owner is away).
+  is worth faking while the owner is away). Cards on waiting stories are the one thing anyone's action writes
+  (`syncKeptVotes`): that is what lets a team vote before the meeting and close the tab. A story still face down
+  when everyone leaves goes back to the front of the stored queue with its cards.
 - A kept room lives **30 days** after it is kept; each time its owner comes back with the key it has **180 days**
   again (opening its link without the key doesn't count), so kept rooms nobody returns to clear themselves. It is
   deleted at once when its owner stops keeping it. A lost key can't be recovered: there is no account to recover it
@@ -244,6 +277,7 @@ are in `lib/store.ts` and `lib/keptRooms.ts`, the rate limits in the routes and 
 | Custom deck | 2 to 20 different cards of up to 4 characters |
 | People in a room | 50 |
 | Story queue / round history / chat kept | 100 stories / 50 rounds (and about 48 KB) / 30 messages |
+| Votes cast ahead | 1,000 cards per room |
 | Open event streams | 5 per person, 150 per room, 100 per address, 500 per network, 6,000 in total; 512 KB unread per stream |
 | Live rooms | 2,000 per server, 20 opened from one address, 100 from one network |
 | Kept rooms | 5,000 per server; 30 days, then 180 days after each time the owner comes back; the last 50 results |

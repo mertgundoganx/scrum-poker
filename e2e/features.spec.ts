@@ -554,8 +554,9 @@ test.describe('on a phone', () => {
     // One button per story instead of four.
     await expect(story.getByRole('button', { name: 'Move up: Third' })).toBeHidden();
     const row = story.locator('ol li').last();
-    const title = await row.getByText('Third').boundingBox();
-    expect(title!.width).toBeGreaterThan((await row.boundingBox())!.width - 90);
+    const title = await row.getByText('Third', { exact: true }).boundingBox();
+    // Two controls beside it: the card to vote ahead with, and the actions.
+    expect(title!.width).toBeGreaterThan((await row.boundingBox())!.width - 130);
 
     const more = story.getByRole('button', { name: 'Story actions: Third' });
     await more.click();
