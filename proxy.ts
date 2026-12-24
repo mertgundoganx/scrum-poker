@@ -86,8 +86,7 @@ function withRoomPolicy(request: NextRequest) {
   const policy = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' ${INLINE_SCRIPT_HASHES} https://static.cloudflareinsights.com${dev}`,
-    // Inline styles stay allowed: inlineCss puts the stylesheet in a <style>, and React
-    // writes style attributes, which no nonce can cover.
+    // Inline styles stay allowed: React writes style attributes, which no nonce can cover.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",

@@ -13,9 +13,12 @@ import { IconSkip, IconUpload } from './roomIcons';
 import { STORY_LINE, FIELD, FIELD_EDGE, OUTLINE_BTN, ICON_HOVER, ICON_BTN, QUEUE_BTN } from './styles';
 import { linkify } from './linkify';
 import { pasteOneLine, loadedStoryImport, loadStoryImport } from './browser';
-import { QueueItemMenu } from './QueueItemMenu';
+import dynamic from 'next/dynamic';
 import { type QueueControl } from './shared';
 import type { RoomAction, Refusal } from './useRoomSession';
+
+// A queued story's menu, on phones only: loaded when first opened.
+const QueueItemMenu = dynamic(() => import('./QueueItemMenu').then(m => m.QueueItemMenu));
 
 /** The current story, its timer, and the queue behind it: adding, importing, ordering and editing stories. */
 export function StoryPanel({ room, canRun, issueUrl, timer, roomAction, notSaved, quietIfStale, flashActionError }: {

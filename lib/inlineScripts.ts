@@ -15,5 +15,10 @@ export const REGISTER_SERVICE_WORKER = `if('serviceWorker' in navigator){window.
 // the URL) at once; the room page picks it up from sessionStorage.
 export const TAKE_OWNER_KEY = `try{var m=/(?:^#|&)owner=([A-Za-z0-9_-]{43})/.exec(location.hash);if(m){sessionStorage.setItem('scrumPoker_ownerKey',location.pathname.split('/').pop().toUpperCase()+' '+m[1]);history.replaceState(history.state,'',location.pathname+location.search)}}catch(e){}`;
 
+// Before the room page's markup is parsed: someone who has a name here joins with it, so they
+// are shown the logo while the page loads; everyone else sees the join form at once, in the
+// HTML (room.css, .boot-*). Without it the form would wait for the page's code.
+export const MARK_KNOWN_VISITOR = `try{var u=JSON.parse(localStorage.getItem('scrumPoker_user'));if(u&&u.name)document.documentElement.setAttribute('data-known','')}catch(e){}`;
+
 /** Every inline script a room page can carry. */
-export const ROOM_INLINE_SCRIPTS = [SET_THEME, REGISTER_SERVICE_WORKER, TAKE_OWNER_KEY];
+export const ROOM_INLINE_SCRIPTS = [SET_THEME, REGISTER_SERVICE_WORKER, TAKE_OWNER_KEY, MARK_KNOWN_VISITOR];

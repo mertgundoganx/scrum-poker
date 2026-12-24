@@ -295,8 +295,16 @@ Rate limits (sliding windows, in memory; "network" is an IPv4 /24 or an IPv6 /48
   `shadow-card` / `shadow-raised` / `shadow-overlay` depths); page building blocks are in `app/surfaces.tsx` and
   `app/ContentPage.tsx`; the playing cards (`pc-*`: face, back, flip) in `app/(en)/room/[id]/room.css`. Page changes
   animate with React's `<ViewTransition>` (`app/PageTransition.tsx`, `app/transitions.css`; full page loads use the
-  CSS cross-document transition). Motion is reduced when the system asks for it. The stylesheet is inlined into the
-  HTML (`inlineCss`).
+  CSS cross-document transition). Motion is reduced when the system asks for it. The stylesheet is a
+  file of its own, not inlined: inlined it was in every page twice (once as `<style>`, once in the data React
+  hydrates from), two thirds of the HTML, for a tenth of a second at first paint.
+- **Page weight has a budget.** `pnpm check:weight` measures a running build (HTML, CSS and JavaScript per page,
+  gzipped) against `scripts/page-budget.json`; CI runs it before the browser tests. Raise a number there only
+  with the reason in the commit.
+- **The room's first paint.** The room page is rendered before the server can know whether the visitor has a
+  name saved, so its HTML holds both the logo and the join form, and a script that runs before either is parsed
+  picks one (`MARK_KNOWN_VISITOR` in `lib/inlineScripts.ts`, `.boot-*` in `room.css`). The home page's sections
+  below the form are a server component (`app/HomeSections.tsx`): no code or dictionary for the browser.
 - **PWA**: `public/sw.js` caches the static assets and a few pages for offline use (`public/offline.html` when
   nothing is cached), never the API or rooms.
 

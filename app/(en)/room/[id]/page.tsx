@@ -8,7 +8,7 @@ import { getClientIp } from '@/lib/clientIp';
 import { roomDictionary } from '@/lib/dictionaries';
 import { MoreTranslations } from '@/app/LanguageProvider';
 import { InlineScript } from '@/app/InlineScript';
-import { TAKE_OWNER_KEY } from '@/lib/inlineScripts';
+import { MARK_KNOWN_VISITOR, TAKE_OWNER_KEY } from '@/lib/inlineScripts';
 import RoomClient from './RoomClient';
 
 // The room's Content-Security-Policy comes from proxy.ts: a fresh nonce per request,
@@ -50,6 +50,7 @@ export default async function RoomPage(props: { params: Promise<{ id: string }> 
   return (
     <>
       <InlineScript html={TAKE_OWNER_KEY} />
+      <InlineScript html={MARK_KNOWN_VISITOR} />
       {/* The room reads most of the dictionary; the root layout sends only the chrome's.
           Another language picked in the room loads that one complete. */}
       <MoreTranslations locale="en" t={roomDictionary('en')}>

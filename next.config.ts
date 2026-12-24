@@ -49,9 +49,10 @@ const nextConfig: NextConfig = {
     // of a longer body is still over the 128 KB at which jsonBody answers 413.
     // At 128kb the rest could fall short of the limit and read as broken JSON.
     proxyClientMaxBodySize: '256kb',
-    // Most visitors arrive once, from search: styles in the HTML render the first
-    // page a round trip sooner (about 18 KB gzipped of Tailwind on every page).
-    inlineCss: true,
+    // No inlineCss: inlined, the stylesheet was in every page twice (the <style>
+    // and again in the RSC payload), 216 of the home page's 340 KB. As a file it
+    // costs the first visit a tenth of a second (mobile Lighthouse: LCP 1.0 →
+    // 1.1 s) and is cached for every page after it.
     // Two root layouts (app/(en), app/[lang]) leave no single layout for the 404 page:
     // app/global-not-found.tsx renders it.
     globalNotFound: true,

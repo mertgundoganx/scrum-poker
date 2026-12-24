@@ -16,7 +16,7 @@ Kept current so the work can be picked up from here.
 | 1. Dependencies | done |
 | 2. Architecture and unit tests | done |
 | 3. Design and experience | done |
-| 4. Performance | |
+| 4. Performance | done, load test to repeat |
 | 5. Security | |
 | 6. SEO and content | |
 | 7. Growth | |
@@ -201,4 +201,38 @@ Ordered by effect for the effort. The numbered claims of the brief are marked *c
   Not done in this stage: no change to the reveal and consensus animations (they already turn the cards seat by
   seat and mark consensus; reduced motion switches them off), and no manual screen-reader pass; the automated axe
   checks in the browser tests pass.
+- **Stage 4, performance.** Measured on a production build, mobile Lighthouse, gzipped bytes.
+
+  A correction to the baseline first: `measure-pages.mjs` counted Next's polyfill file (39,627 bytes), which is
+  `nomodule` and no current browser fetches. The script skips it now; the "before" column below is the baseline
+  minus that file.
+
+  | Page | HTML before → after | CSS file | JavaScript before → after |
+  |---|---|---|---|
+  | `/` | 62,644 → 24,193 | 20,534 | 175,443 → 171,606 |
+  | `/guide` | 56,032 → 17,362 | 19,151 | 153,709 → 154,984 |
+  | blog article | 65,091 → 26,098 | 19,151 | 154,797 → 156,083 |
+  | `/room/<code>` | 51,745 → 12,289 | 20,534 | 214,623 → 216,134 |
+
+  HTML and CSS together are 27 to 37% lighter on a first visit, and the CSS is fetched once. **JavaScript is
+  not under the baseline everywhere:** the home page is 2.2% lighter, the content pages and the room 0.7 to 0.8%
+  heavier. Next 16.5 added about 2,000 bytes to every page (measured right after the upgrade); what was taken
+  out since did not cover it on those pages. Kept honest in `scripts/page-budget.json`.
+
+  What changed:
+  - *The stylesheet is a file.* Inlined (`inlineCss`) it was in every page twice. LCP on the content pages went
+    from 1.0 to 1.1 s; the score stays 100.
+  - *The room's join form is in the HTML.* It used to appear only once the page's code had run (LCP 2.9 s). Now
+    LCP 0.9 s, performance 95 → 100, accessibility 98 → 100. Found on the way: a card that fades in from
+    transparent is never counted as painted (the fade runs without a repaint); the form no longer does.
+  - *The home page's sections are rendered on the server*, and the chat panel, profile dialog, session history
+    and the phone's story menu load when first used.
+  - *A budget in CI*: `pnpm check:weight`.
+
+  Lighthouse now: `/`, `/tr`, `/ar`, `/guide`, blog 100/100/100/100, LCP 1.1 s, CLS ≤ 0.01, TBT ≤ 40 ms; room
+  join 100/100/100 (SEO not counted, it is noindex), LCP 0.9 s.
+
+  **Load test: not comparable yet.** The run after these changes (p99 3,257 ms, errors) was taken while other
+  programs on the machine held the load average at 42 (the browser tests took three times their usual time in
+  the same minutes). To be repeated on a quiet machine before the figures go into the final table.
 

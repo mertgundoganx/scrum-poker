@@ -60,6 +60,8 @@ jobs:
         run: |
           pnpm start -p 3100 > server.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:3100/api/health > /dev/null && break; sleep 1; done
+          # Page weight (HTML, CSS and JavaScript per page) against scripts/page-budget.json.
+          pnpm check:weight
           pnpm test:e2e
 
       - name: Server log and test results

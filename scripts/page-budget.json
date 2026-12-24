@@ -1,0 +1,42 @@
+{
+  "/": {
+    "htmlGzip": 25000,
+    "cssGzip": 21000,
+    "jsGzip": 175500
+  },
+  "/tr": {
+    "htmlGzip": 25500,
+    "cssGzip": 21000,
+    "jsGzip": 175500
+  },
+  "/ar": {
+    "htmlGzip": 27000,
+    "cssGzip": 21000,
+    "jsGzip": 175500
+  },
+  "/guide": {
+    "htmlGzip": 18000,
+    "cssGzip": 20000,
+    "jsGzip": 158500
+  },
+  "/blog/what-is-planning-poker": {
+    "htmlGzip": 27000,
+    "cssGzip": 20000,
+    "jsGzip": 159500
+  },
+  "/demo": {
+    "htmlGzip": 14500,
+    "cssGzip": 21000,
+    "jsGzip": 167500
+  },
+  "/pricing": {
+    "htmlGzip": 11500,
+    "cssGzip": 20000,
+    "jsGzip": 158500
+  },
+  "/room/<code>": {
+    "htmlGzip": 13000,
+    "cssGzip": 21000,
+    "jsGzip": 220500
+  }
+}

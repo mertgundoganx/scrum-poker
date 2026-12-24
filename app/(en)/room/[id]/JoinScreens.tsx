@@ -87,7 +87,9 @@ export function JoinForm({ roomName, defaults, joining, joinError, onJoin }: {
   const preview: Participant = { id: 'p', name: nameInput || '?', avatar: avatarInput };
   return (
     <main className="min-h-screen flex items-center justify-center p-4">
-      <div className="glass-strong rounded-xl w-full max-w-sm overflow-hidden animate-pop-in">
+      {/* No entrance animation: this is the page's first content, in the HTML, and a card that starts
+          transparent is never counted as painted (the fade runs without a repaint). */}
+      <div className="glass-strong rounded-xl w-full max-w-sm overflow-hidden">
         <div className="px-5 pt-6 pb-3 flex flex-col items-center text-center">
           <div className="mb-2"><LogoMark size={40} /></div>
           {/* Which room this is: the name the team gave it, under "Join room". */}

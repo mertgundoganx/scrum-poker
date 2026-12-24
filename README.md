@@ -67,6 +67,7 @@ stops. With it, rooms survive a restart: start one with `docker run -d -p 6379:6
 | `pnpm lint` | ESLint |
 | `pnpm test:unit` | Unit tests of the logic in `lib/`: text and deck rules, room state, statistics, import and export, limits, the room cookie (under a second) |
 | `pnpm check:compiler` | That the React Compiler optimizes every component and hook in `app/` |
+| `pnpm check:weight` | Page weight of the running build against `scripts/page-budget.json` |
 | `pnpm test:e2e` | Playwright end-to-end tests on desktop and phone: rooms, the API, kept rooms, every page, accessibility |
 | `pnpm test:layout` | Layout audit of every page and the room, 320 to 1536 px wide (slow) |
 | `node scripts/loadtest.mjs` | Load test: many rooms of people voting, with latency percentiles (your own server only) |

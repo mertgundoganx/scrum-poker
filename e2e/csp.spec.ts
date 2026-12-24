@@ -60,7 +60,7 @@ test.describe('Content-Security-Policy', () => {
         else throw new Error(`Inline script the policy blocks: <script${attrs}>${text.slice(0, 120)}`);
       }
       expect(nonced).toBeGreaterThan(0); // Next.js's own
-      expect(hashed).toBe(3); // theme, service worker, owner key (lib/inlineScripts.ts)
+      expect(hashed).toBe(4); // theme, service worker, owner key, known visitor (lib/inlineScripts.ts)
     }
     expect(nonces[0]).not.toBe(nonces[1]);
 

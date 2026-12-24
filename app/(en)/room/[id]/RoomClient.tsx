@@ -17,7 +17,6 @@ import { OUTLINE_BTN, ZH_EYEBROWS } from './styles';
 import { readSetting, storeSetting } from './browser';
 import { type ReactionLayerHandle, ReactionLayer } from './Reactions';
 import { SharedTimer } from './SharedTimer';
-import { SettingsModal } from './SettingsModal';
 import { DEFAULT_SETTINGS } from './shared';
 import { deckLabelFor } from './decks';
 import { useRoomSession } from './useRoomSession';
@@ -31,11 +30,13 @@ import { Seats } from './Seats';
 import { RoundResult } from './RoundResult';
 import { RoundActions } from './RoundActions';
 import { Hand } from './Hand';
-import { Dashboard, History } from './SessionPanel';
-import { ChatPanel } from './ChatPanel';
 import './room.css';
 
-// Opened rarely: loaded when first shown, not with the room.
+// Opened rarely, or not there until a round is done: loaded when first shown, not with the room.
+const SettingsModal = dynamic(() => import('./SettingsModal').then(m => m.SettingsModal));
+const ChatPanel = dynamic(() => import('./ChatPanel').then(m => m.ChatPanel));
+const Dashboard = dynamic(() => import('./SessionPanel').then(m => m.Dashboard));
+const History = dynamic(() => import('./SessionPanel').then(m => m.History));
 const ShortcutsDialog = dynamic(() => import('./ShortcutsDialog').then(m => m.ShortcutsDialog));
 const ConfirmDialog = dynamic(() => import('@/app/ConfirmDialog').then(m => m.ConfirmDialog));
 
@@ -69,6 +70,8 @@ export default function RoomClient({ roomId, roomName }: {
   // `null` = optimistically un-voted, string = optimistically that card.
   const [pendingVote, setPendingVote] = useState<string | null | undefined>(undefined);
   const [chatOpen, setChatOpen] = useState(false);
+  // The chat panel is loaded when first opened, then stays (it keeps what is being typed).
+  const [chatUsed, setChatUsed] = useState(false);
   // The final estimate picked for the round shown (keyed by round, so a new round starts unpicked).
   const [finalPick, setFinalPick] = useState<{ round: string; value: string } | null>(null);
   // First visit to a room: a one-line hint, until dismissed once.
@@ -188,9 +191,17 @@ export default function RoomClient({ roomId, roomName }: {
   useRoomShortcuts({ room, derived, countdown, pendingVote, finalPick, roundKey, vote, unvote, startReveal, reset });
   useTabTitle(room, derived, tabNudged, setTabNudged);
 
-  if (!user && !bootstrapped && !roomGone) return <RoomSplash />;
   if (!user && !roomGone && joinClosed) return <RoomClosedScreen roomName={roomName} />;
-  if (!user && !roomGone) return <JoinForm roomName={roomName} defaults={joinDefaults} joining={joining} joinError={joinError} onJoin={joinWith} />;
+  // Until the session has looked for a saved name (the server can't), the HTML holds both the
+  // logo and the form, and a script that ran before them picked one (MARK_KNOWN_VISITOR, room.css).
+  if (!user && !roomGone) return (
+    <>
+      {!bootstrapped && <div className="boot-known"><RoomSplash /></div>}
+      <div className={bootstrapped ? undefined : 'boot-new'}>
+        <JoinForm roomName={roomName} defaults={joinDefaults} joining={joining} joinError={joinError} onJoin={joinWith} />
+      </div>
+    </>
+  );
   if (roomGone) return <RoomGoneScreen kicked={kicked} />;
   if (!user) return null;
   if (!room || !derived) return <RoomConnecting />;
@@ -208,6 +219,7 @@ export default function RoomClient({ roomId, roomName }: {
   const flipStep = participants.length > 1 ? Math.min(40, 200 / (participants.length - 1)) : 0;
   const toggleChat = () => {
     setChatOpen(prev => { const next = !prev; chatOpenRef.current = next; return next; });
+    setChatUsed(true);
     setUnreadChat(0);
   };
   /** Escape in the chat closes it, and the keyboard goes back to the chat button. */
@@ -372,8 +384,8 @@ export default function RoomClient({ roomId, roomName }: {
           </div>
         </main>
 
-        <ChatPanel open={chatOpen} chatMessages={chatMessages} participants={room.participants} user={user}
-          onEscape={closeChat} onHide={hideChat} roomAction={roomAction} notSaved={notSaved} />
+        {chatUsed && <ChatPanel open={chatOpen} chatMessages={chatMessages} participants={room.participants} user={user}
+          onEscape={closeChat} onHide={hideChat} roomAction={roomAction} notSaved={notSaved} />}
       </div>
     </>
   );
