@@ -17,7 +17,7 @@ export interface PageMeta {
 
 export type MetaPage =
   | 'home' | 'guide' | 'blog' | 'pricing' | 'demo' | 'privacy' | 'terms'
-  | 'fibonacci' | 'tshirt' | 'cards' | 'print' | 'velocity' | 'jira';
+  | 'fibonacci' | 'tshirt' | 'cards' | 'print' | 'velocity' | 'capacity' | 'jira';
 
 export interface SiteMeta {
   pages: Record<MetaPage, PageMeta>;

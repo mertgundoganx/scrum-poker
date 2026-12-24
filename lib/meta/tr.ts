@@ -51,6 +51,10 @@ const tr: SiteMeta = {
       title: 'Sprint Velocity Hesaplayıcı',
       description: 'Ücretsiz sprint velocity hesaplayıcı: son sprintlerinin story point’lerini gir; ortalamayı, aralığı ve backlog’unun kaç sprint süreceğini gör.',
     },
+    capacity: {
+      title: 'Sprint Kapasite Hesaplayıcı',
+      description: 'Ücretsiz sprint kapasite hesaplayıcı: ekip büyüklüğünü, sprint süresini, izin günlerini ve odak faktörünü gir; kişi-günü ve planlanacak story point’i gör.',
+    },
     jira: {
       title: 'Jira için Eklentisiz Planning Poker',
       description: 'Jira görevlerini ücretsiz Planning Poker ile tahmin et: Jira’dan CSV al, birlikte oylayın, story point’leri geri taşı. Marketplace uygulaması, Jira erişimi yok.',

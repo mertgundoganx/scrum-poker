@@ -30,6 +30,7 @@ const LANDING_TITLES = {
   '/planning-poker-cards': 'homeLinkCardsTitle',
   '/printable-planning-poker-cards': 'homeLinkPrintTitle',
   '/sprint-velocity-calculator': 'homeLinkVelocityTitle',
+  '/sprint-capacity-calculator': 'homeLinkCapacityTitle',
   '/jira-planning-poker': 'homeLinkJiraTitle',
 } as const satisfies Record<string, keyof Translations>;
 

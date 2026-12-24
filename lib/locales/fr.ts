@@ -255,6 +255,8 @@ const fr: Translations = {
   homeLinkPrintDesc: 'Imprimez un jeu en A4 ou en Letter, ou enregistrez-le en PDF.',
   homeLinkVelocityTitle: 'Calculateur de vélocité',
   homeLinkVelocityDesc: 'Vélocité moyenne, fourchette et prévision en sprints à partir de vos derniers sprints.',
+  homeLinkCapacityTitle: 'Calculateur de capacité',
+  homeLinkCapacityDesc: 'Les jours-personne du prochain sprint, absences et facteur de focus déduits, et les points à prévoir.',
   homeLinkJiraTitle: 'Planning poker pour Jira',
   homeLinkJiraDesc: 'Estimez vos tickets Jira grâce à un export et un import CSV. Sans plugin.',
   homeLinkDemoTitle: 'Démo en direct',

@@ -182,7 +182,7 @@ sentence describes the option.
 3. Its English path in `CONTENT_PATHS` in `lib/localePath.ts`, its entry in `app/sitemap.ts`, and its title and
    description in every `lib/meta/<code>.ts` (`MetaPage` in `lib/meta/types.ts`).
 
-**A tool inside a content page** (like the printable cards and the velocity calculator): a client component in
+**A tool inside a content page** (like the printable cards and the velocity and capacity calculators): a client component in
 `app/tools/`, its logic in `lib/tools/` with unit tests, its labels in the page's content files (`LandingContent` in
 `app/landingTypes.ts`), rendered by `app/LandingBody.tsx`.
 

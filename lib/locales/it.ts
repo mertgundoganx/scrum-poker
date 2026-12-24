@@ -255,6 +255,8 @@ const it: Translations = {
   homeLinkPrintDesc: 'Stampa un mazzo in A4 o Letter, oppure salvalo come PDF.',
   homeLinkVelocityTitle: 'Calcolatore della velocity',
   homeLinkVelocityDesc: 'Velocity media, intervallo e previsione a partire dai tuoi ultimi sprint.',
+  homeLinkCapacityTitle: 'Calcolatore della capacità',
+  homeLinkCapacityDesc: 'I giorni-persona del prossimo sprint, tolte assenze e fattore di focus, e i punti da pianificare.',
   homeLinkJiraTitle: 'Planning poker per Jira',
   homeLinkJiraDesc: 'Stima le issue di Jira esportando e importando un CSV. Senza plugin.',
   homeLinkDemoTitle: 'Demo live',

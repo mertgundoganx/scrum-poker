@@ -39,6 +39,7 @@ export const CONTENT_PATHS = [
   '/planning-poker-cards',
   '/printable-planning-poker-cards',
   '/sprint-velocity-calculator',
+  '/sprint-capacity-calculator',
   '/jira-planning-poker',
 ] as const;
 

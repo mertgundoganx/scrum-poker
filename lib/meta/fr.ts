@@ -51,6 +51,10 @@ const fr: SiteMeta = {
       title: 'Calculateur de vélocité de sprint',
       description: 'Calculateur de vélocité gratuit : saisissez les story points de vos derniers sprints et obtenez la moyenne, la fourchette et le nombre de sprints restants.',
     },
+    capacity: {
+      title: 'Calculateur de capacité de sprint',
+      description: 'Calculateur de capacité gratuit : saisissez taille de l’équipe, durée du sprint, absences et facteur de focus, obtenez vos jours-personne et les points à prévoir.',
+    },
     jira: {
       title: 'Planning poker pour Jira, sans plugin',
       description: 'Estimez vos tickets Jira au planning poker, gratuitement : exportez un CSV, votez ensemble, récupérez les story points. Sans app Marketplace ni accès à Jira.',

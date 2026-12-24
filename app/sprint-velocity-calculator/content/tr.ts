@@ -75,6 +75,7 @@ const tr: LandingContent = {
     { href: '/blog/sprint-planning-checklist', label: "Sprint planlama kontrol listesi" },
     { href: '/fibonacci-planning-poker', label: "Fibonacci ile Planning Poker" },
     { href: '/jira-planning-poker', label: "Jira görevleri için Planning Poker" },
+    { href: '/sprint-capacity-calculator', label: "Sprint kapasite hesaplayıcı" },
   ],
   velocity: {
     sprints: "Son sprintlerinde tamamlanan puanlar",

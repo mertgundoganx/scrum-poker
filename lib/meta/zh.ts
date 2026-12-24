@@ -50,6 +50,10 @@ const zh: SiteMeta = {
       title: '冲刺速度计算器',
       description: '免费的冲刺速度计算器：输入最近几个冲刺完成的故事点，即可得到平均速度、波动范围，以及做完待办列表还需要几个冲刺的预测。',
     },
+    capacity: {
+      title: '冲刺产能计算器',
+      description: '免费的冲刺产能计算器：输入团队人数、冲刺长度、请假天数和专注系数，即可得到可用人天数，以及这个冲刺适合规划的故事点数。',
+    },
     jira: {
       title: 'Jira 计划扑克，无需插件',
       description: '用免费的计划扑克估算 Jira 工单：从 Jira 导出 CSV，一起投票，再把故事点带回去。无需 Marketplace 应用，也不访问你的 Jira。',

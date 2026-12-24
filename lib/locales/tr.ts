@@ -240,6 +240,8 @@ const tr: Translations = {
   homeLinkPrintDesc: 'Bir desteyi A4 ya da Letter kağıda yazdır veya PDF olarak kaydet.',
   homeLinkVelocityTitle: 'Velocity hesaplayıcı',
   homeLinkVelocityDesc: 'Son sprintlerinden ortalama velocity, aralığı ve sprint öngörüsü.',
+  homeLinkCapacityTitle: 'Kapasite hesaplayıcı',
+  homeLinkCapacityDesc: 'İzinler ve odak faktörü düşüldükten sonra sprintin kişi-günü ve planlanacak puan.',
   homeLinkJiraTitle: 'Jira için Planning Poker',
   homeLinkJiraDesc: 'Jira görevlerini CSV ile dışa ve içe aktararak tahmin et. Eklenti gerekmez.',
   homeLinkDemoTitle: 'Canlı demo',

@@ -14,7 +14,7 @@ import { LOGO_URL, SITE_NAME, SITE_URL, absoluteUrl, pageMetadata } from '@/lib/
 import type { Locale } from '@/lib/translations';
 
 /**
- * The landing pages (app/landingPages.ts), two of them with a tool in the page,
+ * The landing pages (app/landingPages.ts), three of them with a tool in the page,
  * rendered on the server in the page's language from app/<page>/content/<code>.ts.
  */
 
@@ -90,6 +90,19 @@ const LANDINGS = {
       it: () => import('./sprint-velocity-calculator/content/it'),
       ar: () => import('./sprint-velocity-calculator/content/ar'),
       zh: () => import('./sprint-velocity-calculator/content/zh'),
+    },
+  },
+  capacity: {
+    ...LANDING_PAGES.capacity,
+    meta: 'capacity',
+    content: {
+      en: () => import('./sprint-capacity-calculator/content/en'),
+      tr: () => import('./sprint-capacity-calculator/content/tr'),
+      de: () => import('./sprint-capacity-calculator/content/de'),
+      fr: () => import('./sprint-capacity-calculator/content/fr'),
+      it: () => import('./sprint-capacity-calculator/content/it'),
+      ar: () => import('./sprint-capacity-calculator/content/ar'),
+      zh: () => import('./sprint-capacity-calculator/content/zh'),
     },
   },
   jira: {

@@ -255,6 +255,8 @@ const de: Translations = {
   homeLinkPrintDesc: 'Druck ein Deck auf A4 oder US Letter aus – oder speichere es als PDF.',
   homeLinkVelocityTitle: 'Velocity-Rechner',
   homeLinkVelocityDesc: 'Durchschnittliche Velocity, ihre Spanne und eine Sprint-Prognose aus deinen letzten Sprints.',
+  homeLinkCapacityTitle: 'Kapazitätsrechner',
+  homeLinkCapacityDesc: 'Personentage für den nächsten Sprint nach Abwesenheiten und Fokusfaktor, dazu die Punkte für die Planung.',
   homeLinkJiraTitle: 'Planning Poker für Jira',
   homeLinkJiraDesc: 'Jira-Issues per CSV-Export und -Import schätzen. Ohne Plugin.',
   homeLinkDemoTitle: 'Live-Demo',

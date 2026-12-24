@@ -51,6 +51,10 @@ const it: SiteMeta = {
       title: 'Calcolatore di velocity dello sprint',
       description: 'Calcolatore gratuito della velocity: inserisci gli story point degli ultimi sprint e ottieni media, intervallo e una previsione degli sprint che restano.',
     },
+    capacity: {
+      title: 'Calcolatore di capacità dello sprint',
+      description: 'Calcolatore gratuito della capacità: inserisci team, durata dello sprint, assenze e fattore di focus e ottieni i giorni-persona e gli story point da pianificare.',
+    },
     jira: {
       title: 'Planning poker per Jira, senza plugin',
       description: 'Stima le issue di Jira con un planning poker gratuito: esporta un CSV, votate insieme e riporta gli story point. Senza app del Marketplace né accesso a Jira.',
