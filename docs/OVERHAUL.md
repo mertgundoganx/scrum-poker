@@ -18,8 +18,8 @@ Kept current so the work can be picked up from here.
 | 3. Design and experience | done |
 | 4. Performance | done |
 | 5. Security | done |
-| 6. SEO and content | |
-| 7. Growth | |
+| 6. SEO and content | done |
+| 7. Growth | done; measurement proposed, not built |
 | 8. Cloudflare | |
 
 ## Baseline
@@ -274,4 +274,58 @@ Ordered by effect for the effort. The numbered claims of the brief are marked *c
 
   Not changed, noted: a dropped stream makes Next log "failed to pipe response" with a stack once; log lines
   carry room codes with participant ids (no names, text, keys or addresses), so log access is room access.
+
+- **Stage 6, SEO and content.**
+
+  *Audit.* A script walked all 133 addresses of the sitemap on the built site: title and description present
+  and of sane length, canonical to itself, eight hreflang alternates that include the page and exist in the
+  sitemap, Open Graph and Twitter tags, one `h1`, the right `lang`, JSON-LD that parses and carries no rating
+  or review, every page linked from another. Found: the demo's description was 171 to 195 characters in
+  Turkish, German, French and Italian (written in Stage 3; shortened). Nothing else.
+
+  *Sitemap.* `/`, `/pricing`, `/demo`, `/privacy` and `/terms` each have their own date now. The repository's
+  history starts on 2026-10-30, so that date stands for pages not touched since.
+
+  *Three new pages, in seven languages* (21 addresses; 154 in the sitemap), each built on something the
+  product does, none a list of keywords:
+
+  | Page | What it is |
+  |---|---|
+  | `/printable-planning-poker-cards` | A tool: pick a deck or type one, print. A print style sheet leaves only the cards on the paper, nine a page; the browser's "Save as PDF" makes the file. No PDF library, nothing uploaded. |
+  | `/sprint-velocity-calculator` | A tool: average, range and a forecast in sprints (and weeks) from the points of past sprints. Worked out in the page (`lib/tools/velocity.ts`, unit-tested); plural forms and number formats per language. |
+  | `/jira-planning-poker` | A guide to estimating Jira issues through the CSV import, issue links and CSV export the room already has. Says plainly that it is not an integration, what it doesn't do, and carries the Atlassian trademark note. |
+
+  English written first; the other six languages by one translator pass each, briefed to follow the terms,
+  tone and typography of that language's existing pages and to use the interface's own strings for buttons.
+  **Not reviewed by native speakers.** Linked from the home page, the footer and related pages.
+
+  Found while translating: the story import knew only English column names, and a tracker with a German or
+  French interface exports them in that language. Test first, then the common German, French, Italian and
+  Turkish names were added (`lib/storyImport.ts`).
+
+  Left as it is: the web app manifest is English only (one manifest per site; a per-language one would need
+  an address per language for little gain).
+
+- **Stage 7, growth.** Checks for stages 6 and 7 together: typecheck, lint, compiler (128, none skipped),
+  unit 239 passed, build, weight budget, e2e 161 passed, layout 172 passed (21 new addresses).
+
+  | Change | Detail |
+  |---|---|
+  | Link preview | The room page's title and description named the room and its code, so every chat the link was pasted into showed them. Now an invitation without either, with Open Graph tags and the site's image; the tab names the room once someone is in it. Test first. |
+  | Invite | Alone in a room on a phone, the invite button opens the share sheet (the chat the team is in); on a desktop it copies the link, as before. |
+  | Summary to share | In the history, "Share summary": the session in a few lines of plain text (story and estimate, total points, no names or votes), to the share sheet or the clipboard. Its last line names the site. |
+  | Keep the room | After three finished rounds the host of a room that isn't kept is told, once, that it can be. "Not now" is remembered for the visit. |
+
+  Nothing here needs an account, a cookie or a third party.
+
+  **Proposed, not built: counting the funnel.** To know whether any of this works, three numbers a day
+  would do: rooms opened, rooms a second person joined, rooms that reached a first reveal.
+  - *How:* three counters in the server's memory, added to at those three moments (each room once), written
+    to Redis as one hash per day (`HINCRBY`), kept for 400 days. Read through an endpoint that answers only
+    with a secret from the environment, or from a daily log line.
+  - *What is not kept:* no address, no id, no room code or name, no browser, no referrer, no time finer than
+    the day. Three integers a day cannot be traced to a room or a person.
+  - *What changes for visitors:* nothing in the browser (no script, no cookie, no request). The privacy page
+    gets a sentence saying that these three daily totals are counted.
+  - *Needs a decision:* it is new measurement, and reading it needs a new secret.
 

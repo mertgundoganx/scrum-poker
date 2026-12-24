@@ -37,6 +37,9 @@ export const CONTENT_PATHS = [
   '/fibonacci-planning-poker',
   '/t-shirt-sizing',
   '/planning-poker-cards',
+  '/printable-planning-poker-cards',
+  '/sprint-velocity-calculator',
+  '/jira-planning-poker',
 ] as const;
 
 export function isContentPath(path: string): boolean {

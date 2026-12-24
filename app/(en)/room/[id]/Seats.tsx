@@ -13,7 +13,7 @@ import { Avatar, NameTag } from './people';
 import { IconMoon, IconSmile } from './roomIcons';
 import { Pip, CardBack, CardFace, revealChipClass } from './cards';
 import { ICON_HOVER, TOUCH_REVEAL, ICON_BTN, ZH_TRACKING, OUTLINE_BTN } from './styles';
-import { copyText } from './browser';
+import { copyText, shareText } from './browser';
 import { ReactionMenu } from './Reactions';
 import { type LocalUser, asQuestion } from './shared';
 import type { RoomAction } from './useRoomSession';
@@ -66,8 +66,12 @@ export function Seats({ room, user, view, reactionsOn, effectiveVote, effectiveV
 
   // Alone at the table: the place beside ours asks for the team.
   const [inviteCopied, setInviteCopied] = useState(false);
-  function copyInvite() {
-    copyText(`${window.location.origin}/room/${room.id}`, () => { setInviteCopied(true); setTimeout(() => setInviteCopied(false), 2000); });
+  // On a phone the link goes to the share sheet (the chat the team is in); elsewhere to the clipboard.
+  const [canShare] = useState(() => typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches);
+  async function copyInvite() {
+    const url = `${window.location.origin}/room/${room.id}`;
+    if (await shareText({ title: t.inviteShareText, url })) return;
+    copyText(url, () => { setInviteCopied(true); setTimeout(() => setInviteCopied(false), 2000); });
   }
   // A full room: smaller seats, more to a row, so the hand isn't a long way down.
   const crowded = participants.length > 12;
@@ -269,7 +273,7 @@ export function Seats({ room, user, view, reactionsOn, effectiveVote, effectiveV
                 <span className="text-sm font-medium text-slate-700 dark:text-slate-200 text-balance">{t.inviteTeam}</span>
                 <button type="button" onClick={copyInvite}
                   className={`min-h-10 sm:min-h-9 px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors ${inviteCopied ? 'border-emerald-600/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' : OUTLINE_BTN}`}>
-                  {inviteCopied ? <IconCheck size={14} /> : <IconCopy size={14} />} {inviteCopied ? t.linkCopied : t.copyLink}
+                  {inviteCopied ? <IconCheck size={14} /> : <IconCopy size={14} />} {inviteCopied ? t.linkCopied : canShare ? t.shareLink : t.copyLink}
                 </button>
               </div>
             )}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { csvField, mdCell, resultsTable, splitIssueKey, trackerCsv, voteList } from '@/lib/room/export';
+import { csvField, finalPoints, mdCell, resultsTable, sessionSummary, splitIssueKey, trackerCsv, voteList } from '@/lib/room/export';
 import type { RoundHistory } from '@/lib/store';
 
 const HEAD: [string, string, string, string] = ['Story', 'Final', 'Result', 'Votes'];
@@ -113,5 +113,34 @@ describe('trackerCsv', () => {
       '"","Round 3","0.5","½","0.8","0.8","Ayla: ½; Baran: 1"',
       '"","No final","","","3","3","Ayla: 3"',
     ].join('\r\n') + '\r\n');
+  });
+});
+
+describe('the summary to share', () => {
+  const history = [
+    round('SHOP-1 Save the address', { Ayla: '5', Baran: '8' }, '8'),
+    round('', { Ayla: '3', Baran: '3' }),
+    round('Sizes', { Ayla: 'M' }, 'M'),
+    round('Tiny fix', { Ayla: '½' }, '½'),
+  ];
+
+  test('the points agreed on: numeric finals only, none when there is no such final', () => {
+    assert.equal(finalPoints(history), 8.5);
+    assert.equal(finalPoints([round('a', { Ayla: '5' })]), null);
+    assert.equal(finalPoints([]), null);
+  });
+
+  test('one line per story with what was settled, the result where nothing was, nobody\'s votes', () => {
+    assert.equal(sessionSummary(history, label, 'Sprint 42: 4 stories', 'Estimated with Scrum Poker Online'), [
+      'Sprint 42: 4 stories',
+      '',
+      '• SHOP-1 Save the address: 8',
+      '• Round 2: 3.0',
+      '• Sizes: M',
+      '• Tiny fix: ½',
+      '',
+      'Estimated with Scrum Poker Online',
+    ].join('\n'));
+    assert.equal(sessionSummary(history, label, 'h', 'f').includes('Ayla'), false);
   });
 });

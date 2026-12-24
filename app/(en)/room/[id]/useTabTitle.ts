@@ -21,9 +21,12 @@ export function useTabTitle(room: Room | null, derived: RoundView | null, tabNud
   const titleRef = useRef<{ saved: string | null; wasRevealed: boolean; revealedHidden: boolean }>({ saved: null, wasRevealed: false, revealedHidden: false });
   useEffect(() => {
     const state = titleRef.current;
+    // The page's own title says nothing of the room (a link preview shows it): in the
+    // room, the tab is named after it.
     const restore = () => {
       if (state.saved !== null) document.title = state.saved;
       state.saved = null;
+      if (room) document.title = `${room.name} — Scrum Poker Online`;
     };
     if (!room || !derived || !tabHidden) {
       restore();

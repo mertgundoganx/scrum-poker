@@ -378,7 +378,7 @@ export default function RoomClient({ roomId, roomName }: {
               {/* The session so far */}
               <div className="space-y-3 min-w-0">
                 {dashboard && <Dashboard dashboard={dashboard} history={room.history} />}
-                {room.history.length > 0 && <History room={room} canRun={canRun} issueUrl={settings.issueUrl} roomAction={roomAction} />}
+                {room.history.length > 0 && <History room={room} canRun={canRun} issueUrl={settings.issueUrl} roomAction={roomAction} onKeep={derived.isCreator && !room.kept ? toggleKept : undefined} />}
               </div>
             </div>
           </div>

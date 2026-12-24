@@ -21,7 +21,7 @@ const de: SiteMeta = {
     },
     demo: {
       title: 'Demo: eine Planning-Poker-Runde spielen',
-      description: 'Spiele eine Planning-Poker-Runde im Browser: Karte wählen, simulierten Teammitgliedern beim Abstimmen zusehen, aufdecken und das Ergebnis lesen. Ohne Registrierung, nichts wird gesendet.',
+      description: 'Spiele eine Planning-Poker-Runde im Browser: Karte wählen, simulierte Kollegen stimmen ab, aufdecken, Ergebnis lesen. Ohne Registrierung, nichts wird gesendet.',
     },
     privacy: {
       title: 'Datenschutzerklärung',
@@ -42,6 +42,18 @@ const de: SiteMeta = {
     cards: {
       title: 'Planning-Poker-Karten: Werte und Decks',
       description: 'Was auf Planning-Poker-Karten steht: Scrum-, Fibonacci-, T-Shirt-, Zweierpotenz- und eigene Decks, die ?- und die Kaffeekarte, gedruckt oder online.',
+    },
+    print: {
+      title: 'Planning-Poker-Karten drucken (PDF)',
+      description: 'Planning-Poker-Karten gratis drucken: Scrum, Fibonacci, T-Shirt oder eigene Werte, neun Karten pro Seite. Als PDF speichern, ohne Anmeldung und Wasserzeichen.',
+    },
+    velocity: {
+      title: 'Sprint-Velocity-Rechner',
+      description: 'Kostenloser Sprint-Velocity-Rechner: Story Points der letzten Sprints eingeben, Durchschnitt, Spanne und eine Prognose der Sprints für dein Backlog erhalten.',
+    },
+    jira: {
+      title: 'Planning Poker für Jira, ohne Plugin',
+      description: 'Jira-Issues kostenlos mit Planning Poker schätzen: CSV aus Jira exportieren, gemeinsam abstimmen, Story Points mitnehmen. Ohne Marketplace-App und Jira-Zugriff.',
     },
   },
   articles: {

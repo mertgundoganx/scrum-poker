@@ -93,7 +93,7 @@ const tr: LandingContent = {
             },
           ],
         },
-        { p: "Basılabilir kartlar istiyorsan yukarıdaki değerler ihtiyacın olan her şey: her değeri kart boyutunda bir kağıda bas, kişi başına bir takım. Arada bir yapılan yüz yüze oturumların ötesindeki her durumda online bir deste angarya işleri ortadan kaldırır ve odağı tekniğin asıl değerinin bulunduğu yerde, yani tartışmada tutar. [Scrum Poker rehberimiz](/guide) eksiksiz bir online oturumu adım adım anlatıyor." },
+        { p: "Kağıt kart istiyorsan [desteni buradan yazdır](/printable-planning-poker-cards): sayfa başına dokuz kart, kişi başına bir takım. Arada bir yapılan yüz yüze oturumların ötesindeki her durumda online bir deste angarya işleri ortadan kaldırır ve odağı tekniğin asıl değerinin bulunduğu yerde, yani tartışmada tutar. [Scrum Poker rehberimiz](/guide) eksiksiz bir online oturumu adım adım anlatıyor." },
       ],
     },
     {
@@ -119,7 +119,7 @@ const tr: LandingContent = {
     },
     {
       q: "Kendi planning poker kartlarımı basabilir miyim?",
-      a: "Evet. Bu sayfadaki değer setlerinden herhangi biri işini görür; her katılımcı için kart boyutunda kağıda eksiksiz bir takım bas. Uzaktan ya da hibrit ekipler için online bir oda kurmak daha hızlıdır ve tur geçmişini senin yerine saklar.",
+      a: "Evet. Bu sitedeki yazdırılabilir kartlar sayfası, bu destelerden herhangi birini ya da kendi değerlerini sayfa başına dokuz kart olacak şekilde dizer; her katılımcı için bir takım yazdır. Uzaktan ya da hibrit ekipler için online bir oda kurmak daha hızlıdır ve tur geçmişini senin yerine saklar.",
     },
     {
       q: "Kahve kartı ne anlama gelir?",
@@ -134,6 +134,7 @@ const tr: LandingContent = {
   ctaLabel: "Ücretsiz oda oluştur",
   relatedTitle: "Okumaya devam et",
   related: [
+    { href: '/printable-planning-poker-cards', label: "Yazdırılabilir Planning Poker kartları" },
     { href: '/fibonacci-planning-poker', label: "Fibonacci ile Planning Poker" },
     { href: '/t-shirt-sizing', label: "Çevik ekiplerde T-Shirt boyutlandırma" },
     { href: '/guide', label: "Adım adım Scrum Poker oturumu nasıl yürütülür?" },

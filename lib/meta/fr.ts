@@ -21,7 +21,7 @@ const fr: SiteMeta = {
     },
     demo: {
       title: 'Démo : jouez un tour de planning poker',
-      description: 'Jouez un tour de planning poker dans votre navigateur : choisissez une carte, regardez des coéquipiers simulés voter, révélez les cartes et lisez le résultat. Sans inscription, rien n’est envoyé.',
+      description: 'Jouez un tour de planning poker dans votre navigateur : choisissez une carte, des coéquipiers simulés votent, révélez et lisez le résultat. Sans inscription.',
     },
     privacy: {
       title: 'Politique de confidentialité',
@@ -42,6 +42,18 @@ const fr: SiteMeta = {
     cards: {
       title: 'Les cartes du planning poker',
       description: 'Ce que portent les cartes de planning poker : jeux Scrum, Fibonacci, T-shirt, puissances de 2 et personnalisés, cartes ? et café, papier ou en ligne.',
+    },
+    print: {
+      title: 'Cartes de planning poker à imprimer',
+      description: 'Imprimez gratuitement vos cartes de planning poker : Scrum, Fibonacci, T-shirt ou vos valeurs, neuf par page A4 ou Letter. PDF, sans inscription ni filigrane.',
+    },
+    velocity: {
+      title: 'Calculateur de vélocité de sprint',
+      description: 'Calculateur de vélocité gratuit : saisissez les story points de vos derniers sprints et obtenez la moyenne, la fourchette et les sprints restants du backlog.',
+    },
+    jira: {
+      title: 'Planning poker pour Jira, sans plugin',
+      description: 'Estimez vos tickets Jira au planning poker, gratuitement : exportez un CSV, votez ensemble, récupérez les story points. Sans app Marketplace ni accès à Jira.',
     },
   },
   articles: {

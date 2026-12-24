@@ -8,9 +8,17 @@
 import { cutText } from '@/lib/deck';
 import { MAX_STORY } from '@/lib/limits';
 
-// Column names in order of preference (Jira exports both "Issue key" and "Issue id").
-const KEY_HEADERS = ['issue key', 'key', 'ticket', 'issue id', 'id'];
-const TITLE_HEADERS = ['summary', 'title', 'story', 'subject', 'name'];
+// Column names in order of preference (Jira exports both "Issue key" and "Issue id"),
+// lower-cased. After the English ones, what trackers with a German, French, Italian or
+// Turkish interface commonly call the same columns: an export is in its owner's language.
+const KEY_HEADERS = [
+  'issue key', 'key', 'ticket', 'issue id', 'id',
+  'vorgangsschlüssel', 'schlüssel', 'clé de ticket', 'clé', 'chiave ticket', 'chiave', 'anahtar',
+];
+const TITLE_HEADERS = [
+  'summary', 'title', 'story', 'subject', 'name',
+  'zusammenfassung', 'titel', 'résumé', 'titre', 'riepilogo', 'titolo', 'özet', 'başlık',
+];
 
 export interface ParsedStories {
   stories: string[];

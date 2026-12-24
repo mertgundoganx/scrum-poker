@@ -68,4 +68,12 @@ describe('parseStories', () => {
     assert.deepEqual(parseStories(''), { stories: [], columns: [] });
     assert.deepEqual(parseStories('Key,Summary\n'), { stories: [], columns: ['Key', 'Summary'] });
   });
+
+  test('a tracker with its interface in another language names the columns in that language', () => {
+    assert.deepEqual(parseStories('Vorgangsschlüssel;Zusammenfassung;Status\nSHOP-1;Adresse speichern;Offen').stories, ['SHOP-1 Adresse speichern']);
+    assert.deepEqual(parseStories('Résumé,Clé de ticket\nEnregistrer l’adresse,SHOP-2').stories, ['SHOP-2 Enregistrer l’adresse']);
+    assert.deepEqual(parseStories('Chiave,Riepilogo\nSHOP-3,Salvare l’indirizzo').stories, ['SHOP-3 Salvare l’indirizzo']);
+    assert.deepEqual(parseStories('Anahtar\tÖzet\nSHOP-4\tAdresi kaydet').stories, ['SHOP-4 Adresi kaydet']);
+    assert.deepEqual(parseStories('Titel,Aufwand\nAdresse speichern,3').stories, ['Adresse speichern']);
+  });
 });

@@ -93,7 +93,7 @@ const it: LandingContent = {
             },
           ],
         },
-        { p: 'Se vuoi carte stampabili, i valori qui sopra sono tutto ciò che ti serve: stampa ogni valore su un foglio delle dimensioni di una carta, un set per persona. Per qualsiasi cosa vada oltre una sessione occasionale in presenza, un mazzo online elimina il lavoro di contorno e mantiene l’attenzione sulla discussione, che è dove risiede il valore della tecnica. La nostra [guida allo Scrum Poker](/guide) illustra una sessione online completa.' },
+        { p: 'Se preferisci la carta, [stampa un mazzo qui](/printable-planning-poker-cards): nove carte per pagina, un set per persona. Per qualsiasi cosa vada oltre una sessione occasionale in presenza, un mazzo online elimina il lavoro di contorno e mantiene l’attenzione sulla discussione, che è dove risiede il valore della tecnica. La nostra [guida allo Scrum Poker](/guide) illustra una sessione online completa.' },
       ],
     },
     {
@@ -119,7 +119,7 @@ const it: LandingContent = {
     },
     {
       q: 'Posso stampare le mie carte del planning poker?',
-      a: 'Sì. Va bene uno qualsiasi degli insiemi di valori di questa pagina; stampa un set completo per partecipante su fogli delle dimensioni di una carta. Per i team da remoto o ibridi, una stanza online si prepara più in fretta e conserva per te la cronologia dei round.',
+      a: 'Sì. La pagina delle carte da stampare di questo sito impagina uno qualsiasi di questi mazzi, o i tuoi valori, nove per pagina; stampa un set per partecipante. Per i team da remoto o ibridi, una stanza online si prepara più in fretta e conserva per te la cronologia dei round.',
     },
     {
       q: 'Cosa significa la carta caffè?',
@@ -134,6 +134,7 @@ const it: LandingContent = {
   ctaLabel: 'Crea una stanza gratuita',
   relatedTitle: 'Continua a leggere',
   related: [
+    { href: '/printable-planning-poker-cards', label: 'Carte del planning poker da stampare' },
     { href: '/fibonacci-planning-poker', label: 'Planning poker con Fibonacci' },
     { href: '/t-shirt-sizing', label: 'Stima con le taglie T-shirt nei team agili' },
     { href: '/guide', label: 'Come condurre una sessione di Scrum Poker, passo dopo passo' },

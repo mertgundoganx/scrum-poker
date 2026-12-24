@@ -93,7 +93,7 @@ const de: LandingContent = {
             },
           ],
         },
-        { p: 'Wenn du Karten zum Ausdrucken möchtest, brauchst du nur die Werte oben: Druck jeden Wert auf ein Stück Papier in Kartengröße, ein Satz pro Person. Für alles, was über eine gelegentliche Session vor Ort hinausgeht, nimmt dir ein Online-Deck die Fleißarbeit ab und hält den Fokus auf der Diskussion, und genau dort liegt der Wert der Technik. Unser [Scrum-Poker-Leitfaden](/guide) führt Schritt für Schritt durch eine komplette Online-Session.' },
+        { p: 'Wenn du lieber Papier möchtest, kannst du dir [hier ein Deck ausdrucken](/printable-planning-poker-cards): neun Karten pro Seite, ein Satz pro Person. Für alles, was über eine gelegentliche Session vor Ort hinausgeht, nimmt dir ein Online-Deck die Fleißarbeit ab und hält den Fokus auf der Diskussion, und genau dort liegt der Wert der Technik. Unser [Scrum-Poker-Leitfaden](/guide) führt Schritt für Schritt durch eine komplette Online-Session.' },
       ],
     },
     {
@@ -119,7 +119,7 @@ const de: LandingContent = {
     },
     {
       q: 'Kann ich meine eigenen Planning-Poker-Karten drucken?',
-      a: 'Ja. Jeder der Wertesätze auf dieser Seite funktioniert; druck einen vollständigen Satz pro Person auf Papier in Kartengröße. Für Remote- oder Hybrid-Teams ist ein Online-Raum schneller eingerichtet und speichert den Rundenverlauf für dich.',
+      a: 'Ja. Die Seite mit den Karten zum Ausdrucken auf dieser Website setzt jedes dieser Decks oder deine eigenen Werte zu je neun Karten auf eine Seite; druck einen Satz pro Person. Für Remote- oder Hybrid-Teams ist ein Online-Raum schneller eingerichtet und speichert den Rundenverlauf für dich.',
     },
     {
       q: 'Was bedeutet die Kaffeekarte?',
@@ -134,6 +134,7 @@ const de: LandingContent = {
   ctaLabel: 'Kostenlosen Raum erstellen',
   relatedTitle: 'Weiterlesen',
   related: [
+    { href: '/printable-planning-poker-cards', label: 'Planning-Poker-Karten zum Ausdrucken' },
     { href: '/fibonacci-planning-poker', label: 'Fibonacci-Planning-Poker' },
     { href: '/t-shirt-sizing', label: 'T-Shirt-Größen in der agilen Schätzung' },
     { href: '/guide', label: 'Eine Scrum-Poker-Session Schritt für Schritt leiten' },

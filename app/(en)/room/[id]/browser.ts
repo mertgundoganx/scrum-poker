@@ -173,3 +173,18 @@ export function loadedStoryImport(): typeof import('@/lib/storyImport') | null {
 export function copyText(text: string, onCopied: () => void) {
   navigator.clipboard?.writeText(text).then(onCopied).catch(() => { /* copy failed – nothing to show */ });
 }
+
+/**
+ * Hand text or a link to the device's share sheet, on devices that are used by touch
+ * (on a desktop the clipboard is what people want). False when there is no sheet or it
+ * failed: copy instead. Closing the sheet without sharing counts as done.
+ */
+export async function shareText(data: { title?: string; text?: string; url?: string }): Promise<boolean> {
+  if (typeof navigator.share !== 'function' || !window.matchMedia('(pointer: coarse)').matches) return false;
+  try {
+    await navigator.share(data);
+    return true;
+  } catch (err) {
+    return err instanceof DOMException && err.name === 'AbortError';
+  }
+}

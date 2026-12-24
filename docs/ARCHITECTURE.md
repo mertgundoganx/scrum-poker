@@ -299,7 +299,11 @@ Rate limits (sliding windows, in memory; "network" is an IPv4 /24 or an IPv6 /48
 - **Redirects.** `proxy.ts` redirects old `?lang=` links to the language's address. Every old address takes one
   redirect: `next.config.ts` turns off Next's own trailing-slash redirect (`skipTrailingSlashRedirect`) and handles
   `/en`, trailing slashes, the bare domain and the old `/auth` pages itself. The landing pages' paths and dates live
-  in `app/landingPages.ts`, which the pages and the sitemap both read.
+  in `app/landingPages.ts`, which the pages and the sitemap both read. Two landing pages carry a tool that runs
+  in the page and sends nothing: printable cards (`app/tools/PrintableCards.tsx`, with a print style sheet in
+  `globals.css`) and the velocity calculator (`app/tools/VelocityCalculator.tsx`, `lib/tools/velocity.ts`).
+- **A room's link preview** (the room page's metadata) is an invitation that names neither the room nor its code:
+  the link is pasted into chats that reach further than the room. The tab is named after the room by the page itself.
 - **Styling**: Tailwind CSS 4 with the palette in `app/globals.css`: bright paper (`slate-*`, warm greys from
   `#FBFAF7` for the light theme to a soft anthracite, `#1A1C21`, for the dark one) with a card-suit red
   (`accent-*`). Shared surfaces and buttons are classes there (`.glass`, `.btn-primary`, `.btn-secondary`, the

@@ -4,17 +4,17 @@ import { useState } from 'react';
 import type { Room, RoundHistory } from '@/lib/store';
 import { lookalikeIds } from '@/lib/room/names';
 import { roundResult, type SessionStats } from '@/lib/room/stats';
-import { resultsTable, trackerCsv } from '@/lib/room/export';
+import { finalPoints, resultsTable, sessionSummary, trackerCsv } from '@/lib/room/export';
 import { useLanguage } from '@/app/LanguageProvider';
-import { IconCopy, IconCheck, IconChevronDown, IconChart, IconRotate, IconHistory } from '@/app/icons';
+import { IconCopy, IconCheck, IconChevronDown, IconChart, IconRotate, IconHistory, IconBookmark, IconArrowRight } from '@/app/icons';
 import { ROOM_TEXT } from './roomText';
-import { fill } from '@/lib/i18n';
+import { fill, plural } from '@/lib/i18n';
 import { NameTag } from './people';
 import { IconDownload } from './roomIcons';
 import { CardFace } from './cards';
 import { STORY_LINE, OUTLINE_BTN } from './styles';
 import { linkify } from './linkify';
-import { saveFile, localDate, copyText } from './browser';
+import { saveFile, localDate, copyText, shareText } from './browser';
 import type { RoomAction } from './useRoomSession';
 
 /** The session in figures, and its numeric rounds as bars. */
@@ -76,16 +76,37 @@ export function Dashboard({ dashboard, history }: { dashboard: SessionStats; his
   );
 }
 
+// Rounds finished before the host is told the room can be kept: enough to be a real session.
+const KEEP_HINT_ROUNDS = 3;
+
 /** The finished rounds, newest first, and the ways to take them along (copy as CSV or Markdown, download). */
-export function History({ room, canRun, issueUrl, roomAction }: {
+export function History({ room, canRun, issueUrl, roomAction, onKeep }: {
   room: Room;
   canRun: boolean;
   issueUrl: string;
   roomAction: RoomAction;
+  /** Keeps the room; given to the host of a room that isn't kept yet. */
+  onKeep?: () => void;
 }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [showHistory, setShowHistory] = useState(false);
-  const [exportCopied, setExportCopied] = useState<'csv' | 'md' | null>(null);
+  const [exportCopied, setExportCopied] = useState<'csv' | 'md' | 'summary' | null>(null);
+  // A few rounds in, the session is worth coming back to: say once that the room can stay.
+  const [keepDismissed, setKeepDismissed] = useState(() => sessionStorage.getItem(`scrumPoker_keepHint_${room.id}`) === '1');
+  function dismissKeep() {
+    sessionStorage.setItem(`scrumPoker_keepHint_${room.id}`, '1');
+    setKeepDismissed(true);
+  }
+  /** The session in a few lines for the team's chat: to the share sheet on a phone, else the clipboard. */
+  async function shareSummary() {
+    const points = finalPoints(room.history);
+    const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+    const head = plural(t.summaryHead, room.history.length, locale, { room: room.name })
+      + (points === null ? '' : ` · ${fill(t.summaryPoints, { points: number.format(points) })}`);
+    const text = sessionSummary(room.history, roundLabel, head, fill(t.summaryFooter, { url: window.location.origin }));
+    if (await shareText({ text })) return;
+    copyText(text, () => { setExportCopied('summary'); setTimeout(() => setExportCopied(null), 2000); });
+  }
   /** Put a finished story up for estimating again (current story, or next in line). */
   async function reestimate(story: string) {
     await roomAction('queue', { requeue: story });
@@ -105,6 +126,17 @@ export function History({ room, canRun, issueUrl, roomAction }: {
   }
   const visibleHistory = room.history;
   return (
+    <>
+    {onKeep && !keepDismissed && room.history.length >= KEEP_HINT_ROUNDS && (
+      <div className="glass rounded-xl px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <IconBookmark size={16} className="shrink-0 text-accent-600 dark:text-accent-400" />
+        <p className="flex-1 basis-48 min-w-0 text-sm text-slate-700 dark:text-slate-200">{t.keepSuggest}</p>
+        <span className="flex items-center gap-2">
+          <button type="button" onClick={onKeep} className={`h-10 sm:h-8 px-3 rounded-lg text-xs font-semibold ${OUTLINE_BTN} inline-flex items-center gap-1.5`}>{t.keepRoom}</button>
+          <button type="button" onClick={dismissKeep} className="h-10 sm:h-8 px-2 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100">{t.keepSuggestDismiss}</button>
+        </span>
+      </div>
+    )}
     <div className="glass rounded-xl overflow-hidden">
       <button
         type="button"
@@ -131,6 +163,11 @@ export function History({ room, canRun, issueUrl, roomAction }: {
             <button type="button" onClick={downloadCsv}
               className={`h-10 sm:h-8 px-3 rounded-lg text-xs font-semibold ${OUTLINE_BTN} inline-flex items-center gap-1.5`}>
               <IconDownload size={14} />{t.downloadCsv}
+            </button>
+            <button type="button" onClick={shareSummary}
+              className={`h-10 sm:h-8 px-3 rounded-lg text-xs font-semibold ${OUTLINE_BTN} inline-flex items-center gap-1.5`}>
+              {exportCopied === 'summary' ? <IconCheck size={14} /> : <IconArrowRight size={14} className="-rotate-45" />}
+              {exportCopied === 'summary' ? t.queueCopied : t.shareSummary}
             </button>
           </div>
           <div className="max-h-72 overflow-y-auto">
@@ -173,5 +210,6 @@ export function History({ room, canRun, issueUrl, roomAction }: {
         </div>
       )}
     </div>
+    </>
   );
 }

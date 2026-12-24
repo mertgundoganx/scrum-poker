@@ -280,13 +280,81 @@ test.describe('search engines', () => {
 
   test('the footer links the landing pages and credits the tools that deploy and watch the site', async ({ request }) => {
     const html = await (await request.get('/fr/blog')).text();
-    for (const path of ['/fr/fibonacci-planning-poker', '/fr/t-shirt-sizing', '/fr/planning-poker-cards']) {
+    for (const path of ['/fr/fibonacci-planning-poker', '/fr/t-shirt-sizing', '/fr/planning-poker-cards', '/fr/printable-planning-poker-cards', '/fr/sprint-velocity-calculator', '/fr/jira-planning-poker']) {
       expect(html, path).toContain(`href="${path}"`);
     }
     // The maker's own projects: plain credits, not sponsored links.
     expect(html).toMatch(/href="https:\/\/shipwick\.com\/"[^>]*rel="noopener"/);
     expect(html).toMatch(/href="https:\/\/reliableuptime\.com\/"[^>]*rel="noopener"/);
     expect(html).not.toContain('sponsored');
+  });
+});
+
+test.describe('tools in a page', () => {
+  test('the velocity calculator works out average, range and forecast in the page, sending nothing', async ({ page }) => {
+    await page.goto('/sprint-velocity-calculator');
+    const sent: string[] = [];
+    page.on('request', r => { if (r.url().includes('/api/')) sent.push(r.url()); });
+    const result = page.getByRole('main').getByRole('status');
+    await expect(result).toContainText('Enter at least one sprint');
+    await page.getByLabel('Points finished in your last sprints').fill('21, 18, 25, 23');
+    await expect(result).toContainText('4 sprints');
+    await expect(result).toContainText('21.8 points per sprint');
+    await expect(result).toContainText('18 to 25 points per sprint');
+    await expect(result).not.toContainText('Sprints to finish the backlog');
+    await page.getByLabel('Points left in the backlog (optional)').fill('120');
+    await page.getByLabel('Sprint length in weeks (optional)').fill('2');
+    await expect(result).toContainText('At your average pace6 sprints (about 12 weeks)');
+    await expect(result).toContainText('If every sprint goes like your best5 sprints (about 10 weeks)');
+    await expect(result).toContainText('If every sprint goes like your slowest7 sprints (about 14 weeks)');
+    expect(sent).toEqual([]);
+  });
+
+  test('the velocity calculator speaks the page\'s language, plurals and numbers included', async ({ page }) => {
+    await page.goto('/de/sprint-velocity-calculator');
+    await page.locator('main input').first().fill('21 18 25 23');
+    const result = page.getByRole('main').getByRole('status');
+    await expect(result).toContainText('21,8');
+    await page.goto('/ar/sprint-velocity-calculator');
+    await page.locator('main input').first().fill('20');
+    await page.locator('main input').nth(1).fill('40');
+    // Two sprints is its own word form in Arabic: no "{count}" left unfilled, in any form.
+    await expect(page.getByRole('main').getByRole('status')).not.toContainText('{');
+  });
+
+  test('printable cards: the chosen deck is shown, and on paper nothing but the cards is left', async ({ page }) => {
+    await page.goto('/printable-planning-poker-cards');
+    const sheet = page.getByRole('list', { name: 'The cards that will be printed' });
+    await expect(sheet.getByRole('listitem')).toHaveCount(13);
+    await page.getByLabel('Deck').selectOption('custom');
+    await page.getByLabel('Your cards', { exact: true }).fill('1, 2, 3, 5, 8, 13, 20, ?, ☕, 2');
+    await expect(sheet.getByRole('listitem')).toHaveCount(9);
+    await expect(sheet.getByRole('listitem').nth(5)).toContainText('13');
+
+    await page.emulateMedia({ media: 'print' });
+    const paper = await page.evaluate(() => {
+      const visible = (el: Element) => el.getClientRects().length > 0;
+      const cards = [...document.querySelectorAll('.print-card')].map(c => c.getBoundingClientRect());
+      return {
+        header: visible(document.querySelector('header')!),
+        footer: visible(document.querySelector('footer')!),
+        h1: visible(document.querySelector('h1')!),
+        button: [...document.querySelectorAll('button')].some(visible),
+        // Three to a row: the fourth card starts the second row.
+        columns: new Set(cards.map(c => Math.round(c.left))).size,
+        rows: new Set(cards.map(c => Math.round(c.top))).size,
+        top: Math.round(cards[0].top + window.scrollY),
+      };
+    });
+    expect(paper).toEqual({ header: false, footer: false, h1: false, button: false, columns: 3, rows: 3, top: 0 });
+    await page.emulateMedia({ media: 'screen' });
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+
+  test('the Jira page names the buttons as the room does', async ({ request }) => {
+    const html = await (await request.get('/jira-planning-poker')).text();
+    for (const label of ['Import file…', 'Issue link', 'Download CSV', 'Copy as Markdown']) expect(html, label).toContain(label);
+    expect(html).toContain('not affiliated with or endorsed by Atlassian');
   });
 });
 
@@ -303,6 +371,9 @@ test.describe('page structure', () => {
       ['/fibonacci-planning-poker', ['Home', 'Fibonacci Planning Poker']],
       ['/t-shirt-sizing', ['Home', 'T-Shirt Sizing']],
       ['/planning-poker-cards', ['Home', 'Planning Poker Cards']],
+      ['/printable-planning-poker-cards', ['Home', 'Printable Cards']],
+      ['/sprint-velocity-calculator', ['Home', 'Velocity Calculator']],
+      ['/jira-planning-poker', ['Home', 'Planning Poker for Jira']],
     ];
     let top: number | undefined;
     for (const [path, names] of pages) {

@@ -21,7 +21,7 @@ const tr: SiteMeta = {
     },
     demo: {
       title: 'Demo: Bir Planning Poker Turu Oyna',
-      description: 'Tarayıcında bir Planning Poker turu oyna: bir kart seç, simüle edilen takım arkadaşlarının oy vermesini izle, kartları aç ve sonucu oku. Kayıt yok, hiçbir şey gönderilmez.',
+      description: 'Tarayıcında bir Planning Poker turu oyna: bir kart seç, simüle takım arkadaşların oy versin, kartları aç ve sonucu oku. Kayıt yok, hiçbir şey gönderilmez.',
     },
     privacy: {
       title: 'Gizlilik Politikası',
@@ -42,6 +42,18 @@ const tr: SiteMeta = {
     cards: {
       title: 'Planning Poker Kartları ve Desteler',
       description: 'Planning Poker kartlarında neler var: Scrum, Fibonacci, T-Shirt, 2’nin kuvvetleri ve özel desteler, ? ve kahve kartları, basılı ve online kartlar.',
+    },
+    print: {
+      title: 'Planning Poker Kartları Yazdır (PDF)',
+      description: 'Planning Poker kartlarını ücretsiz yazdır: Scrum, Fibonacci, T-Shirt ya da kendi değerlerin, A4 veya Letter’da sayfada dokuz kart. PDF olarak kaydet, kayıt yok.',
+    },
+    velocity: {
+      title: 'Sprint Velocity Hesaplayıcı',
+      description: 'Ücretsiz sprint velocity hesaplayıcı: son sprintlerinin story point’lerini gir; ortalamayı, aralığı ve backlog’un için kalan sprint öngörüsünü gör.',
+    },
+    jira: {
+      title: 'Jira için Eklentisiz Planning Poker',
+      description: 'Jira görevlerini ücretsiz Planning Poker ile tahmin et: Jira’dan CSV al, birlikte oylayın, story point’leri geri taşı. Marketplace uygulaması, Jira erişimi yok.',
     },
   },
   articles: {

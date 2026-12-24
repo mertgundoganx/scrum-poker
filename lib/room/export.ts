@@ -1,6 +1,6 @@
 /**
  * A session's rounds as text to take elsewhere: a table to paste (CSV or
- * Markdown) and a CSV file for trackers. No server imports.
+ * Markdown), a CSV file for trackers, and a short summary for a chat. No server imports.
  */
 
 import { cardValue } from '@/lib/deck';
@@ -80,4 +80,20 @@ export function trackerCsv(history: RoundHistory[], label: RoundLabel): string {
   const text = [['Issue key', 'Summary', 'Story Points', 'Final', 'Average', 'Median', 'Votes'], ...rows]
     .map(row => row.map(csvField).join(',')).join('\r\n');
   return `\uFEFF${text}\r\n`;
+}
+
+/** The story points agreed on: the sum of the numeric final estimates, or null when there is none. */
+export function finalPoints(history: RoundHistory[]): number | null {
+  const points = history.flatMap(r => (r.final ? [cardValue(r.final)] : [])).filter(n => !isNaN(n));
+  return points.length ? points.reduce((a, b) => a + b, 0) : null;
+}
+
+/**
+ * The session in a few lines of plain text, for a chat or an e-mail: `head`, then each
+ * story with its final estimate (or the round's result where none was settled), then
+ * `footer`. Who voted what stays in the room.
+ */
+export function sessionSummary(history: RoundHistory[], label: RoundLabel, head: string, footer: string): string {
+  const rows = history.map((r, i) => `• ${label(r, i)}: ${r.final || roundResult(r) || '—'}`);
+  return [head, '', ...rows, '', footer].join('\n');
 }
