@@ -19,8 +19,8 @@ const zh: SiteMeta = {
       description: 'Scrum Poker Online 完全免费：每个房间最多 50 人，自定义牌组、共享计时器、轮次历史和 CSV 导出。无需注册，无需信用卡。',
     },
     demo: {
-      title: '演示：一轮已揭晓的计划扑克',
-      description: '预览一轮投票揭晓后的计划扑克：投票结果、分布和自动统计。创建房间之前，先看看 Scrum Poker Online。',
+      title: '演示：玩一轮计划扑克',
+      description: '在浏览器里玩一轮计划扑克：选一张牌，看模拟队友投票，揭晓并查看结果。无需注册，不发送任何数据。',
     },
     privacy: {
       title: '隐私政策',

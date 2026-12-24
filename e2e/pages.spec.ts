@@ -255,11 +255,27 @@ test.describe('search engines', () => {
     expect(html).toContain('<meta property="og:image:alt" content="Scrum Poker Online – Blog &amp; Leitfäden"/>');
   });
 
-  test('the demo explains its sample round, with the home preview\'s names', async ({ page }) => {
+  test('the demo is a round to play: pick, reveal, read the result, then agree; nothing is sent', async ({ page }) => {
     await page.goto('/demo');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Planning Poker Demo: A Revealed Round');
-    await expect(page.getByText('Damla', { exact: true })).toBeVisible();
-    await expect(page.getByRole('main').getByRole('link', { name: 'Start a free room' })).toHaveAttribute('href', '/');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Planning Poker Demo: Play a Round');
+    const sent: string[] = [];
+    page.on('request', r => { if (r.url().includes('/api/')) sent.push(r.url()); });
+    const reveal = page.getByRole('button', { name: /Reveal Votes/ });
+    await expect(reveal).toBeDisabled();
+    await page.getByRole('button', { name: 'Vote 13', exact: true }).click();
+    await reveal.click();
+    // Aleyna and Carol 5, Bob 8, Damla 3, and our 13: no consensus, 8 is nearest the average.
+    const result = page.getByRole('main').getByRole('status');
+    await expect(result).toContainText('Suggested');
+    await expect(result).toContainText('Avg. 6.8');
+    await page.getByRole('button', { name: 'New Round' }).click();
+    await page.getByRole('button', { name: 'Vote 3', exact: true }).click();
+    await page.getByRole('button', { name: /Reveal Votes/ }).click();
+    await expect(result).toContainText('Consensus!');
+    await expect(page.getByRole('main').getByRole('link', { name: 'Start your free room' }).first()).toHaveAttribute('href', '/');
+    // The text below still reads the first round, with the home preview's names.
+    await expect(page.getByRole('main')).toContainText('Aleyna and Carol played 5, Bob played 8 and Damla played 3');
+    expect(sent).toEqual([]);
   });
 
   test('the footer links the landing pages and credits the tools that deploy and watch the site', async ({ request }) => {
@@ -322,16 +338,30 @@ test.describe('home form', () => {
     await expect(page.locator('#home-name')).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#home-name')).toHaveAttribute('aria-describedby', 'home-name-error');
     await expect(page.locator('#home-name-error')).toHaveText('Please enter your name.');
-    await expect(page.locator('#home-roomName')).toHaveAttribute('aria-invalid', 'true');
+    // The room name is optional: a room left unnamed gets a plain name.
+    await expect(page.locator('#home-roomName')).toHaveAttribute('aria-invalid', 'false');
     await expect(page.locator('#home-name')).toBeFocused();
     // A repeated card counts once, as on the server.
     await page.locator('#home-name').fill('Mert');
-    await page.locator('#home-roomName').fill('Sprint');
+    await page.getByRole('button', { name: 'Deck and avatar' }).click();
     await page.getByRole('group', { name: 'Deck type' }).getByRole('button', { name: 'Custom' }).click();
     await page.locator('#home-customCards').fill('5, 5');
     await page.locator('form').getByRole('button', { name: 'Create Room' }).click();
     await expect(page.locator('#home-customCards')).toHaveAttribute('aria-invalid', 'true');
     await expect(page.locator('#home-customCards')).toBeFocused();
+  });
+
+  test('a name is all a room needs: the button is on the first screen, the rest has defaults', async ({ page }) => {
+    for (const size of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      const button = (await page.locator('form').getByRole('button', { name: 'Create Room' }).boundingBox())!;
+      expect(button.y + button.height).toBeLessThanOrEqual(size.height);
+    }
+    await page.locator('#home-name').fill('Solo');
+    await page.locator('#home-name').press('Enter');
+    await page.waitForURL(/\/room\/[A-Z0-9]{8}$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Planning session');
   });
 
   test('the join field takes a link, a code read out with spaces or dashes, and checks the length', async ({ page }) => {

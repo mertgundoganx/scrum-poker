@@ -15,7 +15,7 @@ Kept current so the work can be picked up from here.
 | 0. Read and measure | done |
 | 1. Dependencies | done |
 | 2. Architecture and unit tests | done |
-| 3. Design and experience | |
+| 3. Design and experience | in progress |
 | 4. Performance | |
 | 5. Security | |
 | 6. SEO and content | |
@@ -173,3 +173,14 @@ Ordered by effect for the effort. The numbered claims of the brief are marked *c
   - The room's JavaScript grew: 254,250 → 261,828 bytes gzipped, of which about 2,000 came with Next 16.5 (every
     page grew by that) and the rest with the split (more components, each with its own memo cache). Stage 4 has
     to bring it under the baseline.
+- **Stage 3, the first screen.** The home form asked for a name, a room name, an avatar and a deck before its
+  button, which sat below the first screen (finding 3). Now a name is all it needs: the room name is optional (an
+  unnamed room is called "Planning session", in the page's language), and the avatar and deck sit behind one line
+  under the button that shows the deck in use. The button's lower edge: 923 → 719 px at 1366x768, 874 → 611 px at
+  390x844; a test holds both. Joining by code is the other tab of the same card: a name, the code, the button.
+- **Stage 3, a demo to play.** `/demo` showed a picture of a revealed round. It is now a round: pick a card, four
+  simulated teammates put theirs down, reveal, read the result (the room's own arithmetic, `roundView`), then a
+  second round that ends in consensus, and "Start your free room" beside "New Round". It runs on timers in the
+  browser; a test checks that it sends nothing. Title, description and the text under it follow in all seven
+  languages.
+

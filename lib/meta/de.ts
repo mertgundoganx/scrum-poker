@@ -20,8 +20,8 @@ const de: SiteMeta = {
       description: 'Scrum Poker Online ist komplett kostenlos: bis zu 50 Personen pro Raum, eigene Decks, Timer, Rundenverlauf und CSV-Export. Ohne Anmeldung, ohne Kreditkarte.',
     },
     demo: {
-      title: 'Demo: aufgedeckte Planning-Poker-Runde',
-      description: 'So sieht eine aufgedeckte Planning-Poker-Runde aus: die Stimmen, ihre Verteilung und automatische Statistiken – noch bevor du einen Raum erstellst.',
+      title: 'Demo: eine Planning-Poker-Runde spielen',
+      description: 'Spiele eine Planning-Poker-Runde im Browser: Karte wählen, simulierten Teammitgliedern beim Abstimmen zusehen, aufdecken und das Ergebnis lesen. Ohne Registrierung, nichts wird gesendet.',
     },
     privacy: {
       title: 'Datenschutzerklärung',

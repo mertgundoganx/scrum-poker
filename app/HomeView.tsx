@@ -17,7 +17,7 @@ import { CardFan, StepCard, accentBand, iconTile, linkCard, secondaryButton } fr
 import { AVATARS, MAX_NAME, MAX_ROOM_NAME, MIN_CUSTOM_CARDS } from '@/lib/limits';
 import { FAQ_KEYS } from './homeFaq';
 import {
-  IconArrowRight, IconChart, IconChat, IconCrown, IconEye, IconGift, IconHash, IconHistory, IconLayers,
+  IconArrowRight, IconChart, IconChat, IconChevronDown, IconCrown, IconEye, IconGift, IconHash, IconHistory, IconLayers,
   IconList, IconPencil, IconQr, IconShirt, IconTimer, IconUnlock, IconX, IconZap,
 } from './icons';
 
@@ -136,7 +136,7 @@ function roomCodeFrom(text: string): string {
 
 type FieldName = 'name' | 'roomName' | 'roomCode' | 'customCards';
 type FieldErrorKey =
-  | 'errNameRequired' | 'errRoomNameRequired' | 'errRoomCodeRequired' | 'errRoomCodeInvalid' | 'errRoomNotFound' | 'errCustomCardsMin';
+  | 'errNameRequired' | 'errRoomCodeRequired' | 'errRoomCodeInvalid' | 'errRoomNotFound' | 'errCustomCardsMin';
 /** What is wrong with each field, as interface text keys (shown in the page's language). */
 type FieldErrors = Partial<Record<FieldName, FieldErrorKey>>;
 type FormErrorKey = 'errCreateRoom' | 'errJoin' | 'errServerBusy' | 'errNetwork' | 'actionRateLimited';
@@ -185,6 +185,8 @@ export default function HomeView() {
   const [avatar, setAvatar] = useState('');
   const [roomName, setRoomName] = useState('');
   const [deckType, setDeckType] = useState<DeckType>('scrum');
+  // The avatar and the deck have defaults that suit most teams: shown on request.
+  const [showOptions, setShowOptions] = useState(false);
   const [customCards, setCustomCards] = useState('');
   const [roomCode, setRoomCode] = useState('');
   const [loading, setLoading] = useState(false);
@@ -234,7 +236,8 @@ export default function HomeView() {
     setLoading(true);
     saveProfile(name.trim(), avatar);
     const result = await openRoom({
-      name: roomName.trim(), creatorId: browserId(), creatorName: name.trim(), creatorAvatar: avatar, deckType,
+      // A room needs a name; one left empty gets a plain one.
+      name: roomName.trim() || t.defaultRoomName, creatorId: browserId(), creatorName: name.trim(), creatorAvatar: avatar, deckType,
       ...(deckType === 'custom' ? { customCards: splitCardInput(customCards) } : {}),
     });
     if ('failure' in result) {
@@ -270,7 +273,6 @@ export default function HomeView() {
       if (!roomCode) errors.roomCode = 'errRoomCodeRequired';
       else if (roomCode.length !== ROOM_CODE_LENGTH) errors.roomCode = 'errRoomCodeInvalid';
     } else {
-      if (!roomName.trim()) errors.roomName = 'errRoomNameRequired';
       // Counted the way the server counts them: "5, 5" is one card.
       if (deckType === 'custom' && cleanCustomCards(splitCardInput(customCards)).length < MIN_CUSTOM_CARDS) errors.customCards = 'errCustomCardsMin';
     }
@@ -445,82 +447,20 @@ export default function HomeView() {
                       {fieldError('name')}
                     </div>
 
-                    {/* Avatar picker: eight in a row from 440px, six from 360px, four below (a
-                        button stays 40px wide for a finger); min-w-0 lets the grid, not the
-                        tap-target floor, size them. */}
-                    <div role="group" aria-label={t.avatarPickerLabel} className="grid grid-cols-4 min-[360px]:grid-cols-6 min-[440px]:grid-cols-8 gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setAvatar('')}
-                        aria-label={t.avatarUseInitial}
-                        aria-pressed={!avatar}
-                        className={`h-9 w-full min-w-0 rounded-lg border text-sm font-bold flex items-center justify-center transition-colors duration-150 ${!avatar ? OPTION_ON : OPTION_OFF}`}
-                      >{previewInitial}</button>
-                      {AVATAR_PRESETS.map(em => (
-                        <button
-                          key={em}
-                          type="button"
-                          onClick={() => setAvatar(em)}
-                          aria-label={`${t.avatarPickerLabel}: ${em}`}
-                          aria-pressed={avatar === em}
-                          className={`h-9 w-full min-w-0 rounded-lg border text-base flex items-center justify-center transition-colors duration-150 ${avatar === em ? OPTION_ON : OPTION_OFF}`}
-                        >{em}</button>
-                      ))}
-                    </div>
-
                     {tab === 'create' ? (
-                      <>
-                        <div>
-                          <label htmlFor="home-roomName" className="sr-only">{t.roomNameLabel}</label>
-                          <input
-                            id="home-roomName" name="roomName" type="text" autoComplete="off" dir="auto"
-                            value={roomName}
-                            onChange={e => { setRoomName(e.target.value); clearFieldError('roomName'); }}
-                            placeholder={t.roomNameLabel} required maxLength={MAX_ROOM_NAME}
-                            aria-invalid={invalid('roomName')}
-                            aria-describedby={invalid('roomName') ? 'home-roomName-error' : undefined}
-                            className={INPUT}
-                          />
-                          {fieldError('roomName')}
-                        </div>
-
-                        {/* Deck type */}
-                        <div>
-                          <div role="group" aria-label={t.deckTypeLabel} className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-                            {DECK_OPTIONS.map(({ val, label, Icon }) => (
-                              <button
-                                key={val}
-                                type="button"
-                                onClick={() => { setDeckType(val); clearFieldError('customCards'); }}
-                                aria-pressed={deckType === val}
-                                className={`min-w-0 py-2 px-2 rounded-lg border text-xs font-medium transition-colors duration-150 flex items-center justify-center gap-1.5 sm:flex-col sm:gap-1 ${val === 'scrum' ? 'col-span-2' : ''} ${deckType === val ? OPTION_ON : OPTION_OFF}`}
-                              >
-                                <Icon size={15} className="shrink-0" />
-                                {/* Wraps (hyphenated in the page's language) instead of cutting "Zweierpotenzen" short at 320px. */}
-                                <span className="min-w-0 text-center leading-tight hyphens-auto wrap-break-word">{label}</span>
-                              </button>
-                            ))}
-                          </div>
-                          {deckType === 'custom' && (
-                            <div className="mt-3 animate-slide-up">
-                              <label htmlFor="home-customCards" className="sr-only">{t.customCardsPlaceholder}</label>
-                              <input
-                                id="home-customCards" name="customCards" type="text" autoComplete="off"
-                                value={customCards}
-                                onChange={e => {
-                                  setCustomCards(limitCardInput(e.target.value));
-                                  clearFieldError('customCards');
-                                }}
-                                placeholder={t.customCardsPlaceholder}
-                                aria-invalid={invalid('customCards')}
-                                aria-describedby={invalid('customCards') ? 'home-customCards-error' : 'home-customCards-hint'}
-                                className={INPUT}
-                              />
-                              {fieldError('customCards') || <p id="home-customCards-hint" className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{t.customCardsHint}</p>}
-                            </div>
-                          )}
-                        </div>
-                      </>
+                      <div>
+                        <label htmlFor="home-roomName" className="sr-only">{t.roomNameLabel}</label>
+                        <input
+                          id="home-roomName" name="roomName" type="text" autoComplete="off" dir="auto"
+                          value={roomName}
+                          onChange={e => { setRoomName(e.target.value); clearFieldError('roomName'); }}
+                          placeholder={t.roomNameLabel} maxLength={MAX_ROOM_NAME}
+                          aria-invalid={invalid('roomName')}
+                          aria-describedby={invalid('roomName') ? 'home-roomName-error' : undefined}
+                          className={INPUT}
+                        />
+                        {fieldError('roomName')}
+                      </div>
                     ) : (
                       <div>
                         <label htmlFor="home-roomCode" className="sr-only">{t.roomCodeLabel}</label>
@@ -547,6 +487,80 @@ export default function HomeView() {
                       {tab === 'create' ? (loading ? t.btnCreating : t.btnCreate) : (loading ? t.btnJoining : t.btnJoin)}
                       {!loading && <IconArrowRight size={18} className="rtl:rotate-180" />}
                     </button>
+
+                    {/* The avatar and the deck: good as they are for most, one click away for the rest */}
+                    <div>
+                      <button type="button" onClick={() => setShowOptions(o => !o)} aria-expanded={showOptions} aria-controls="home-options"
+                        className="w-full min-h-10 flex items-center justify-between gap-3 rounded-lg px-1 text-sm font-medium text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white transition-colors">
+                        <span className="min-w-0 text-start">{tab === 'create' ? t.homeOptions : t.avatarPickerLabel}</span>
+                        <span className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                          {tab === 'create' && <span className="truncate">{DECK_OPTIONS.find(o => o.val === deckType)?.label}</span>}
+                          <IconChevronDown size={16} className={`shrink-0 transition-transform ${showOptions ? 'rotate-180' : ''}`} />
+                        </span>
+                      </button>
+                      {showOptions && (
+                        <div id="home-options" className="mt-2 space-y-3 animate-slide-up">
+                        {/* Avatar picker: eight in a row from 440px, six from 360px, four below (a
+                            button stays 40px wide for a finger); min-w-0 lets the grid, not the
+                            tap-target floor, size them. */}
+                        <div role="group" aria-label={t.avatarPickerLabel} className="grid grid-cols-4 min-[360px]:grid-cols-6 min-[440px]:grid-cols-8 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setAvatar('')}
+                            aria-label={t.avatarUseInitial}
+                            aria-pressed={!avatar}
+                            className={`h-9 w-full min-w-0 rounded-lg border text-sm font-bold flex items-center justify-center transition-colors duration-150 ${!avatar ? OPTION_ON : OPTION_OFF}`}
+                          >{previewInitial}</button>
+                          {AVATAR_PRESETS.map(em => (
+                            <button
+                              key={em}
+                              type="button"
+                              onClick={() => setAvatar(em)}
+                              aria-label={`${t.avatarPickerLabel}: ${em}`}
+                              aria-pressed={avatar === em}
+                              className={`h-9 w-full min-w-0 rounded-lg border text-base flex items-center justify-center transition-colors duration-150 ${avatar === em ? OPTION_ON : OPTION_OFF}`}
+                            >{em}</button>
+                          ))}
+                        </div>
+                          {tab === 'create' && (
+                          <div role="group" aria-label={t.deckTypeLabel} className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                            {DECK_OPTIONS.map(({ val, label, Icon }) => (
+                              <button
+                                key={val}
+                                type="button"
+                                onClick={() => { setDeckType(val); clearFieldError('customCards'); }}
+                                aria-pressed={deckType === val}
+                                className={`min-w-0 py-2 px-2 rounded-lg border text-xs font-medium transition-colors duration-150 flex items-center justify-center gap-1.5 sm:flex-col sm:gap-1 ${val === 'scrum' ? 'col-span-2' : ''} ${deckType === val ? OPTION_ON : OPTION_OFF}`}
+                              >
+                                <Icon size={15} className="shrink-0" />
+                                {/* Wraps (hyphenated in the page's language) instead of cutting "Zweierpotenzen" short at 320px. */}
+                                <span className="min-w-0 text-center leading-tight hyphens-auto wrap-break-word">{label}</span>
+                              </button>
+                            ))}
+                          </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    {/* Custom cards are asked for while that deck is chosen, with the options closed too */}
+                    {tab === 'create' && deckType === 'custom' && (
+                      <div className="animate-slide-up">
+                        <label htmlFor="home-customCards" className="sr-only">{t.customCardsPlaceholder}</label>
+                        <input
+                          id="home-customCards" name="customCards" type="text" autoComplete="off"
+                          value={customCards}
+                          onChange={e => {
+                            setCustomCards(limitCardInput(e.target.value));
+                            clearFieldError('customCards');
+                          }}
+                          placeholder={t.customCardsPlaceholder}
+                          aria-invalid={invalid('customCards')}
+                          aria-describedby={invalid('customCards') ? 'home-customCards-error' : 'home-customCards-hint'}
+                          className={INPUT}
+                        />
+                        {fieldError('customCards') || <p id="home-customCards-hint" className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">{t.customCardsHint}</p>}
+                      </div>
+                    )}
                   </form>
                 </div>
               </div>

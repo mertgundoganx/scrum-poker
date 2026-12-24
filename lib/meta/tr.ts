@@ -20,8 +20,8 @@ const tr: SiteMeta = {
       description: 'Scrum Poker Online tamamen ücretsiz: oda başına 50 kişiye kadar, özel desteler, ortak zamanlayıcı, tur geçmişi ve CSV dışa aktarma. Kayıt yok, kredi kartı yok.',
     },
     demo: {
-      title: 'Demo: Oyları Açılmış Bir Tur',
-      description: 'Oyları açılmış bir Planning Poker turunun önizlemesi: oylar, dağılımları ve otomatik istatistikler. Oda oluşturmadan önce Scrum Poker Online’ı gör.',
+      title: 'Demo: Bir Planning Poker Turu Oyna',
+      description: 'Tarayıcında bir Planning Poker turu oyna: bir kart seç, simüle edilen takım arkadaşlarının oy vermesini izle, kartları aç ve sonucu oku. Kayıt yok, hiçbir şey gönderilmez.',
     },
     privacy: {
       title: 'Gizlilik Politikası',

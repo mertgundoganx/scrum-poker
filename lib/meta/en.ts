@@ -35,8 +35,8 @@ const en: SiteMeta = {
       keywords: ['free planning poker', 'free scrum poker', 'planning poker no sign up', 'free agile estimation tool'],
     },
     demo: {
-      title: 'Demo: A Revealed Planning Poker Round',
-      description: 'A preview of a revealed planning poker round: the votes, their distribution and automatic statistics. See Scrum Poker Online before creating a room.',
+      title: 'Planning Poker Demo: Play a Round',
+      description: 'Play a round of planning poker in your browser: pick a card, watch simulated teammates vote, reveal the cards and read the result. No sign-up, nothing sent.',
       keywords: ['planning poker demo', 'scrum poker example', 'planning poker how it works'],
     },
     privacy: {

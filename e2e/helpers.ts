@@ -23,6 +23,8 @@ export async function createRoom(page: Page, opts: { name: string; room: string;
   await page.goto('/');
   await page.locator('#home-name').fill(opts.name);
   await page.locator('#home-roomName').fill(opts.room);
+  // The deck is one of the options behind "Deck and avatar".
+  if (opts.deck) await page.getByRole('button', { name: 'Deck and avatar' }).click();
   if (opts.deck) await page.getByRole('group', { name: 'Deck type' }).getByRole('button', { name: opts.deck }).click();
   if (opts.customCards) await page.locator('#home-customCards').fill(opts.customCards);
   await page.getByRole('button', { name: 'Create Room' }).click();

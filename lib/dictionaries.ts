@@ -44,10 +44,10 @@ const CHROME_KEYS = [
 /** The home page's form and sections (app/HomeView.tsx), on top of the chrome. */
 const HOME_KEYS = [
   'heroTitle', 'heroBadge', 'feat1', 'feat2', 'feat3', 'tabCreate', 'tabJoin', 'nameLabel',
-  'avatarPickerLabel', 'avatarUseInitial', 'roomNameLabel', 'roomCodeLabel', 'deckTypeLabel',
+  'avatarPickerLabel', 'avatarUseInitial', 'roomNameLabel', 'defaultRoomName', 'homeOptions', 'roomCodeLabel', 'deckTypeLabel',
   'deckScrum', 'deckFibonacci', 'deckTshirt', 'deckPowers', 'deckCustomLabel',
   'customCardsPlaceholder', 'customCardsHint',
-  'errNameRequired', 'errRoomNameRequired', 'errRoomCodeRequired', 'errCustomCardsMin',
+  'errNameRequired', 'errRoomCodeRequired', 'errCustomCardsMin',
   'errCreateRoom', 'errRoomNotFound', 'errRoomCodeInvalid', 'errServerBusy', 'errNetwork', 'errJoin',
   'actionRateLimited',
   'btnCreating', 'btnJoin', 'btnJoining', 'btnCancel', 'noAccountNeeded',

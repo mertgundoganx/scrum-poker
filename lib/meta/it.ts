@@ -20,8 +20,8 @@ const it: SiteMeta = {
       description: 'Scrum Poker Online è completamente gratuito: fino a 50 persone per stanza, mazzi personalizzati, timer, cronologia ed esportazione CSV. Senza registrazione.',
     },
     demo: {
-      title: 'Demo di planning poker: round rivelato',
-      description: 'Anteprima di un round di planning poker dopo la rivelazione: i voti, la loro distribuzione e le statistiche automatiche, prima ancora di creare una stanza.',
+      title: 'Demo di planning poker: gioca un round',
+      description: 'Gioca un round di planning poker nel browser: scegli una carta, guarda i compagni simulati votare, rivela le carte e leggi il risultato. Senza registrazione, nulla viene inviato.',
     },
     privacy: {
       title: 'Informativa sulla privacy',
