@@ -22,7 +22,7 @@ jobs:
     services:
       redis:
         # An exact release and digest, like the Dockerfile's; Dependabot doesn't read
-        # service images: bump it by hand, with shipwick.yaml.
+        # service images: bump it by hand, with shipwick.yaml and docker-compose.yml.
         image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
         ports: ['6379:6379']
         options: >-
@@ -84,7 +84,7 @@ jobs:
     services:
       redis:
         # An exact release and digest, like the Dockerfile's; Dependabot doesn't read
-        # service images: bump it by hand, with shipwick.yaml.
+        # service images: bump it by hand, with shipwick.yaml and docker-compose.yml.
         image: redis:8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
         ports: ['6379:6379']
         options: >-

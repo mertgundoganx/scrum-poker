@@ -1,0 +1,80 @@
+# Your own instance: Redis and the app, set up like the public site
+# (shipwick.yaml): read-only file systems, no capabilities, no root.
+#
+#   echo "ROOM_TOKEN_SECRET=$(openssl rand -base64 32)" > .env
+#   docker compose up -d
+#
+# Then put a reverse proxy with HTTPS in front of port 3000; see "Running your
+# own instance" in docs/ARCHITECTURE.md.
+
+services:
+  # The only data store: room snapshots, chat and kept rooms.
+  redis:
+    # The release production runs and CI tests against (shipwick.yaml,
+    # .github/workflows/ci.yml): keep the three the same.
+    image: redis:8.12.2-alpine
+    # The append-only file keeps rooms across restarts; when memory runs out,
+    # volatile-ttl drops the keys closest to expiring first, so kept rooms are
+    # the last to go.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "192mb", "--maxmemory-policy", "volatile-ttl"]
+    # The image's redis user: started as it, the entrypoint has nothing to
+    # chown and the container needs no capabilities.
+    user: "999:1000"
+    # Redis writes /data only. It is reached by the app as redis:6379 and is
+    # not published on the host.
+    read_only: true
+    volumes:
+      - redis-data:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      # Loading a full append-only file takes a few seconds.
+      start_period: 30s
+
+  app:
+    # Published on each release: latest, or an exact version such as 2.1.0.
+    image: ghcr.io/mertgundoganx/scrum-poker:latest
+    # To build from this repository instead, remove the line above and use:
+    # build: .
+    init: true
+    environment:
+      REDIS_URL: redis://redis:6379
+      # Signs the room cookies; 32 characters or more. Read from the shell or
+      # from a .env file next to this one.
+      ROOM_TOKEN_SECRET: ${ROOM_TOKEN_SECRET:?Set ROOM_TOKEN_SECRET (openssl rand -base64 32) in the environment or in a .env file}
+    # On the host's loopback only, for the reverse proxy in front. The app
+    # takes the visitor's address from X-Forwarded-For, so reached directly a
+    # client could name any address and step around the rate limits; and the
+    # room cookie is Secure, so nobody can join a room without HTTPS.
+    ports:
+      - "127.0.0.1:3000:3000"
+    # The code can't be rewritten: only Next's cache and /tmp are writable, in
+    # memory. The image's user is nextjs (1001).
+    read_only: true
+    tmpfs:
+      - /app/.next/cache:size=32m,uid=1001,gid=1001,mode=0755
+      - /tmp:size=16m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    # On SIGTERM the app saves its rooms to Redis and closes the connections.
+    stop_grace_period: 30s
+    # The same check as the image's own: GET /api/health answers 200 once the
+    # server takes requests.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      redis:
+        condition: service_healthy
+
+volumes:
+  redis-data:

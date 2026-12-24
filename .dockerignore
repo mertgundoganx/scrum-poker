@@ -24,6 +24,7 @@ docs
 .github
 Dockerfile
 .dockerignore
+docker-compose.yml
 shipwick.yaml
 
 # Local tools and OS files.

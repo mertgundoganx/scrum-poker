@@ -40,3 +40,11 @@ updates:
       # The image follows the Node version the server runs (26), like @types/node.
       - dependency-name: node
         update-types: [version-update:semver-major]
+
+  # The Redis image in docker-compose.yml. shipwick.yaml and the service image
+  # in .github/workflows/ci.yml name the same release and aren't read by
+  # Dependabot: bump them by hand in the same pull request.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
