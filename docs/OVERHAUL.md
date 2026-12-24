@@ -20,7 +20,7 @@ Kept current so the work can be picked up from here.
 | 5. Security | done |
 | 6. SEO and content | done |
 | 7. Growth | done; measurement proposed, not built |
-| 8. Cloudflare | |
+| 8. Cloudflare | reviewed; two settings changed, the rest waits for a decision |
 
 ## Baseline
 
@@ -328,4 +328,41 @@ Ordered by effect for the effort. The numbered claims of the brief are marked *c
   - *What changes for visitors:* nothing in the browser (no script, no cookie, no request). The privacy page
     gets a sentence saying that these three daily totals are counted.
   - *Needs a decision:* it is new measurement, and reading it needs a new secret.
+
+- **Stage 8, Cloudflare** (the `scrumpokerplay.com` zone only, through the dashboard; Free plan).
+
+  *Backup first.* DNS records, zone settings and every rule list were read and written to a file outside this
+  repository, and the DNS records exported from the panel. Not read: Email Routing's rules, the value of
+  Challenge passage, the per-crawler switches of AI Crawl Control, the paths of security events, anything at
+  account level.
+
+  *Changed* (each followed by the home page, `/tr`, `/api/health` and a real two-person round on the live
+  site, with the browser console watched: all clean):
+
+  | Setting | Old | New | Why |
+  |---|---|---|---|
+  | Minimum TLS Version | TLS 1.0 | TLS 1.2 | 1.0 and 1.1 are broken protocols; the last 24 hours had no request below 1.2 |
+  | Tiered Cache | off | Smart Tiered Cache | Static files reach the origin from one upper tier instead of every data centre |
+
+  *Checked and left as it was:*
+  - Both address records are proxied; no dangling record; mail records (MX, SPF, DKIM, DMARC) are present.
+  - Encryption mode Full (strict), TLS 1.3, Always Use HTTPS, HTTP/3, 0-RTT, Early Hints: on. Brotli and
+    Zstandard are served. The certificate is valid into February 2027.
+  - HSTS comes from the application only; Cloudflare's own is off, so the two cannot disagree.
+  - Rocket Loader is off. No Page Rule, Worker route, redirect, transform or cache rule exists: nothing caches
+    or challenges `/api/*` or `/room/*` by rule, HTML is not cached, and the event stream arrived unbuffered
+    in the live round. Static files are cache hits.
+  - `http://` on the bare domain takes two redirects (to https, then to www). That order is what HSTS
+    preloading requires; `https://` takes one.
+  - robots.txt is ours (no managed robots.txt); search engine crawlers are allowed.
+  - Web Analytics: the beacon is in the page once, and reports.
+  - `lib/clientIp.ts` matches Cloudflare's published address ranges exactly (15 IPv4, 7 IPv6).
+  - Security events of the last day come in bursts of a few seconds from single addresses, blocked by the
+    managed rules: scanners. No sign of a real visitor being blocked; the paths were not read.
+  - Cloudflare changes the HTML in two ways today: Email Address Obfuscation (a script on every page) and
+    the bot check's script. Both run under the room's nonce policy without a violation.
+
+  *Waiting for a decision* (given in the conversation, with risk and rollback): DNSSEC, CAA records, a
+  stricter DMARC and SPF, Email Address Obfuscation, Crawler Hints (it comes with terms to accept), a rate
+  limiting rule, Certificate Transparency Monitoring.
 
